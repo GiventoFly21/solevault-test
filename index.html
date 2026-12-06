@@ -300,7 +300,7 @@ body{font-family:var(--font);background:var(--gray1);color:var(--gray9);min-heig
 </head>
 <body>
 <div id="env-banner" style="display:none;background:#b45309;color:#fff;font-size:15px;line-height:1.4;padding:10px 14px;text-align:center;">
-  <b>TEST COPY</b> &middot; practice data only. Your real SoleVault is never changed from here.
+  <b>TEST COPY</b> &middot; practice data only. Your real SoleVault is never changed from here.<span id="env-note" style="display:none;"> Test data stays in this browser for now.</span>
   <button onclick="copyLiveToTest()" style="margin-left:8px;min-height:36px;padding:6px 12px;border-radius:8px;border:0;background:#fff;color:#7c2d12;font-weight:600;font-size:14px;cursor:pointer;">Copy my real list in</button>
 </div>
 <div class="app">
@@ -891,6 +891,7 @@ function setFbStatus(state){
   else if(state==='offline'){dot.style.background='#6c757d';txt.textContent='offline';}
   else if(state==='waiting'){dot.style.background='#f59e0b';txt.textContent='loading cloud…';}
   else if(state==='local'){dot.style.background='#6c757d';txt.textContent='not synced yet';}
+  else if(state==='testlocal'){dot.style.background='#b45309';txt.textContent='test data: this browser only';}
   else{dot.style.background='#dc2626';txt.textContent='sync error';}
 }
 const PLATS={stockx:{name:'StockX',fee:0.125,color:'#00b894',lbl:'SX'},goat:{name:'GOAT',fee:0.124,color:'#4c8fc9',lbl:'GT'},flightclub:{name:'Flight Club',fee:0.23,color:'#b8860b',lbl:'FC'},ebay:{name:'eBay',fee:0.159,color:'#9b59b6',lbl:'EB'}};
@@ -922,6 +923,9 @@ function gs(){return JSON.parse(localStorage.getItem(LS_KEY)||'null')||{users:[]
 // Until then nothing is written to the cloud, so a new or cleared browser can never
 // overwrite the real inventory (this is what replaced it with starter pairs on Dec 4, 2026).
 let cloudReady=false;
+// Test copy only: true when the database doesn't let the test copy use its own cloud record yet
+// (until the Firebase rules step). Then test data stays in this browser and nothing goes to the cloud.
+let testLocalOnly=false;
 function ss(){
   const now=new Date().toISOString();
   localStorage.setItem(LS_KEY,JSON.stringify({users,curId,updatedAt:now}));
@@ -930,6 +934,7 @@ function ss(){
 function pushCloud(now){
   if(!db)return;
   if(!cloudReady){setFbStatus('local');return;}
+  if(testLocalOnly){setFbStatus('testlocal');return;}
   if(starterOnly(users)){console.warn('SoleVault: not syncing, only starter pairs here');return;}
   setFbStatus('saving');
   cloudDoc().set({users,curId,updatedAt:now})
@@ -986,7 +991,7 @@ const SEED=[
 // The real cloud record is only read here (get), never written.
 async function copyLiveToTest(){
   if(SV_ENV!=='test'||!db)return;
-  if(!cloudReady){alert('Wait until the status says synced, then try again.');return;}
+  if(!cloudReady){alert('Still connecting. Wait a few seconds, then try again.');return;}
   if(hasPairs(users)&&!confirm('Replace the test copy\'s items with a fresh copy of your real list?\n\nYour real list is only read, never changed.'))return;
   try{
     const snap=await db.collection('solevault').doc('data').get({source:'server'});
@@ -1004,7 +1009,7 @@ function showEnv(){
   const v=document.getElementById('sv-ver');if(v)v.textContent='· TEST build '+SV_BUILD;
   document.title='TEST · '+document.title;
 }
-const SV_BUILD='Dec 6 A';
+const SV_BUILD='Dec 6 B';
 function initApp(){
   showEnv();
   // Start with localStorage immediately so app loads fast
@@ -1052,7 +1057,16 @@ function initApp(){
         if(fbTime>localTime)adoptCloud(data);
       }
       setFbStatus('live');
-    },err=>{console.warn('Firebase listener error',err);setFbStatus('offline');});
+    },err=>{
+      console.warn('Firebase listener error',err);
+      if(SV_ENV==='test'&&err&&err.code==='permission-denied'){
+        // The database only allows the real record today. Keep the test copy in this browser.
+        testLocalOnly=true;cloudReady=true;setFbStatus('testlocal');
+        const n=document.getElementById('env-note');if(n)n.style.display='inline';
+        return;
+      }
+      setFbStatus('offline');
+    });
   }
 }
 
