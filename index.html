@@ -14,6 +14,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 :root{
@@ -302,6 +303,17 @@ body{font-family:var(--font);background:var(--gray1);color:var(--gray9);min-heig
 <div id="env-banner" style="display:none;background:#b45309;color:#fff;font-size:15px;line-height:1.4;padding:10px 14px;text-align:center;">
   <b>TEST COPY</b> &middot; practice data only. Your real SoleVault is never changed from here.<span id="env-note" style="display:none;"> Test data stays in this browser for now.</span>
   <button onclick="copyLiveToTest()" style="margin-left:8px;min-height:36px;padding:6px 12px;border-radius:8px;border:0;background:#fff;color:#7c2d12;font-weight:600;font-size:14px;cursor:pointer;">Copy my real list in</button>
+  <button id="env-signin" onclick="signIn()" style="display:none;margin-left:8px;min-height:36px;padding:6px 12px;border-radius:8px;border:1px solid #fff;background:transparent;color:#fff;font-weight:600;font-size:14px;cursor:pointer;">Sign in</button>
+</div>
+<!-- SIGN-IN SCREEN -->
+<div id="signin" style="display:none;position:fixed;inset:0;z-index:900;background:#f3f4f6;overflow-y:auto;padding:24px 16px;">
+  <div style="max-width:420px;margin:8vh auto 24px;background:#fff;border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,.08);padding:28px 22px;text-align:center;">
+    <div id="signin-env" style="display:none;margin:-8px auto 14px;width:max-content;background:#b45309;color:#fff;font-size:13px;font-weight:700;padding:4px 10px;border-radius:6px;">TEST COPY</div>
+    <div class="logo-icon" style="margin:0 auto 12px;width:52px;height:52px;font-size:18px;">SV</div>
+    <h1 id="signin-title" style="font-size:22px;line-height:1.3;margin-bottom:10px;color:#111827;">Sign in to SoleVault</h1>
+    <p id="signin-msg" style="font-size:16px;line-height:1.5;color:#4b5563;margin-bottom:20px;"></p>
+    <div id="signin-btns" style="display:flex;flex-direction:column;gap:10px;"></div>
+  </div>
 </div>
 <div class="app">
 <!-- HEADER -->
@@ -349,6 +361,13 @@ body{font-family:var(--font);background:var(--gray1);color:var(--gray9);min-heig
   <button class="drawer-btn" onclick="nav('history');closeDrawer()"><span class="d-icon">📉</span>History</button>
   <button class="drawer-btn" onclick="nav('recs');closeDrawer()"><span class="d-icon">⭐</span>Recommendations</button>
   <button class="drawer-btn" onclick="nav('reports');closeDrawer()"><span class="d-icon">📋</span>Reports</button>
+  <div class="drawer-section">Account</div>
+  <div id="acct-email" style="padding:4px 24px 8px;font-size:13px;line-height:1.4;color:var(--gray6);word-break:break-all;">Not signed in</div>
+  <button class="drawer-btn" onclick="closeDrawer();openBackups()"><span class="d-icon">🗂</span>Backups &amp; data</button>
+  <button class="drawer-btn" id="acct-rules" onclick="closeDrawer();openRules()" style="display:none;"><span class="d-icon">🔒</span>Lock the database</button>
+  <button class="drawer-btn" id="acct-retry" onclick="closeDrawer();retryCloud()" style="display:none;"><span class="d-icon">🔄</span>Try syncing again</button>
+  <button class="drawer-btn" id="acct-signin" onclick="closeDrawer();signIn()" style="display:none;"><span class="d-icon">🔑</span>Sign in with Google</button>
+  <button class="drawer-btn" id="acct-signout" onclick="signOut()" style="display:none;"><span class="d-icon">↩</span>Sign out</button>
 </div>
 
 <!-- MAIN -->
@@ -777,23 +796,47 @@ body{font-family:var(--font);background:var(--gray1);color:var(--gray9);min-heig
 <!-- DATA SYNC MODAL -->
 <div class="modal-overlay" id="sync-modal" style="display:none;">
   <div class="modal" style="max-width:500px;">
-    <div class="modal-hdr"><div class="modal-title">📤 Export / Import Data</div><button class="modal-close" onclick="closeModal('sync-modal')">✕</button></div>
+    <div class="modal-hdr"><div class="modal-title">🗂 Backups &amp; data</div><button class="modal-close" onclick="closeModal('sync-modal')">✕</button></div>
     <div class="modal-body">
-      <p style="font-size:13px;color:var(--gray6);margin-bottom:16px;line-height:1.6;">Use this to transfer your inventory between devices — export on one device, import on the other.</p>
+      <div style="margin-bottom:18px;">
+        <div style="font-size:15px;font-weight:700;margin-bottom:4px;">Daily backups</div>
+        <div style="font-size:14px;color:var(--gray6);margin-bottom:8px;line-height:1.5;">SoleVault saves a full copy of your list once a day and keeps the last 30.</div>
+        <div id="backup-list"></div>
+      </div>
+      <div class="divider"></div>
       <div style="margin-bottom:20px;">
-        <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Step 1 — Export (on this device)</div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Copy your list as text</div>
         <button class="btn btn-primary" onclick="exportData()" style="width:100%;justify-content:center;">📋 Copy Data to Clipboard</button>
-        <div id="export-confirm" style="display:none;margin-top:8px;padding:8px 12px;background:var(--green-light);border:1px solid #86efac;border-radius:var(--radius);font-size:13px;color:var(--green);">✓ Copied! Now paste it on your other device.</div>
+        <div id="export-confirm" style="display:none;margin-top:8px;padding:8px 12px;background:var(--green-light);border:1px solid #86efac;border-radius:var(--radius);font-size:13px;color:var(--green);">✓ Copied.</div>
       </div>
       <div class="divider"></div>
       <div>
-        <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Step 2 — Import (on the other device)</div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:8px;">Replace your list with pasted text</div>
         <textarea id="import-data" class="form-input" style="height:100px;resize:vertical;font-size:12px;font-family:monospace;" placeholder="Paste exported data here…"></textarea>
         <button class="btn btn-success" onclick="importData()" style="width:100%;justify-content:center;margin-top:8px;">📥 Import Data</button>
         <div id="import-confirm" style="display:none;margin-top:8px;padding:8px 12px;background:var(--green-light);border:1px solid #86efac;border-radius:var(--radius);font-size:13px;color:var(--green);">✓ Data imported successfully!</div>
         <div id="import-error" style="display:none;margin-top:8px;padding:8px 12px;background:var(--red-light);border:1px solid #fca5a5;border-radius:var(--radius);font-size:13px;color:var(--red);">✗ Invalid data — make sure you copied the full export text.</div>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- LOCK THE DATABASE -->
+<div class="modal-overlay" id="rules-modal" style="display:none;z-index:1000;">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-hdr"><div class="modal-title">🔒 Lock the database</div><button class="modal-close" onclick="closeModal('rules-modal')">✕</button></div>
+    <div class="modal-body">
+      <p id="rules-intro" style="font-size:15px;line-height:1.5;margin-bottom:10px;"></p>
+      <ol style="font-size:15px;line-height:1.6;padding-left:22px;margin-bottom:12px;">
+        <li>Press <b>Copy rules</b>.</li>
+        <li>In the Firebase console, open your solevault project, then <b>Firestore Database</b> &rarr; <b>Rules</b>.</li>
+        <li>Select everything in the rules box, paste over it, and press <b>Publish</b>.</li>
+        <li>Come back here and press <b>Try again</b> (or reload).</li>
+      </ol>
+      <textarea id="rules-text" class="form-input" readonly style="height:220px;font-family:monospace;font-size:12px;resize:vertical;"></textarea>
+      <div id="rules-copied" style="display:none;margin-top:8px;padding:8px 12px;background:var(--green-light);border:1px solid #86efac;border-radius:var(--radius);font-size:14px;color:var(--green);">✓ Copied. Now paste it in Firebase.</div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('rules-modal')">Close</button><button class="btn btn-primary" onclick="copyRules()">Copy rules</button></div>
   </div>
 </div>
 
@@ -863,24 +906,25 @@ const FIREBASE_CONFIG={apiKey:"AIzaSyBxZH4hsIzrZdydzfMZBo0UCpDg6lgZnZg",authDoma
 // ── ENVIRONMENT ──────────────────────────────────────────────────────────────
 // Live app: https://giventofly21.github.io/solevault/ uses the real data.
 // Every other address (the test copy at /solevault-test/, a file on a computer, a preview)
-// is the TEST copy: it keeps its own copy in this browser (key "svtest") and its own cloud
-// record (solevault_test/data). It never writes the live app's browser copy ("sv2") or the
-// real cloud record (solevault/data); the only thing it does with the real record is read it
+// is the TEST copy. Each signed-in Google account has its own folder in the cloud:
+//   live app: sv/{account}/...        test copy: sv_test/{account}/...
+// The test copy never writes the live folder, the live app's browser copy ("sv2") or the
+// old single record from before sign-in (solevault/data). It only reads your real list
 // when you press "Copy my real list in".
 const SV_ENV=(location.hostname==='giventofly21.github.io'&&location.pathname.split('/')[1]==='solevault')?'prod':'test';
 const LS_KEY=SV_ENV==='prod'?'sv2':'svtest';
 const LS_BACKUP=LS_KEY+'_backup_';
-const CLOUD_COL=SV_ENV==='prod'?'solevault':'solevault_test';
-if(SV_ENV==='test'&&(LS_KEY==='sv2'||CLOUD_COL==='solevault'))throw new Error('SoleVault: test copy pointed at live data');
-function cloudDoc(){return db.collection(CLOUD_COL).doc('data');}
+const ROOT=SV_ENV==='prod'?'sv':'sv_test';
+if(SV_ENV==='test'&&(LS_KEY==='sv2'||ROOT==='sv'))throw new Error('SoleVault: test copy pointed at live data');
 
-// Init Firebase
-let db=null;
+// Init Firebase (database + Google sign-in)
+let db=null,auth=null;
 try{
   const fbApp=SV_ENV==='prod'?firebase.initializeApp(FIREBASE_CONFIG):firebase.initializeApp(FIREBASE_CONFIG,'svtest');
   db=fbApp.firestore();
   db.settings({cacheSizeBytes:firebase.firestore.CACHE_SIZE_UNLIMITED});
   db.enablePersistence().catch(()=>{});
+  if(typeof fbApp.auth==='function')auth=fbApp.auth();
 }catch(e){console.warn('Firebase init failed, using localStorage only',e);}
 
 function setFbStatus(state){
@@ -892,6 +936,8 @@ function setFbStatus(state){
   else if(state==='waiting'){dot.style.background='#f59e0b';txt.textContent='loading cloud…';}
   else if(state==='local'){dot.style.background='#6c757d';txt.textContent='not synced yet';}
   else if(state==='testlocal'){dot.style.background='#b45309';txt.textContent='test data: this browser only';}
+  else if(state==='signedout'){dot.style.background='#6c757d';txt.textContent='signed out';}
+  else if(state==='denied'){dot.style.background='#dc2626';txt.textContent='no access yet';}
   else{dot.style.background='#dc2626';txt.textContent='sync error';}
 }
 const PLATS={stockx:{name:'StockX',fee:0.125,color:'#00b894',lbl:'SX'},goat:{name:'GOAT',fee:0.124,color:'#4c8fc9',lbl:'GT'},flightclub:{name:'Flight Club',fee:0.23,color:'#b8860b',lbl:'FC'},ebay:{name:'eBay',fee:0.159,color:'#9b59b6',lbl:'EB'}};
@@ -919,27 +965,180 @@ function guessRelease(name){const n=(name||'').toLowerCase();for(const r of RELD
 let users=[],curId=null,hChart=null,timeRange=30,scanQ=[],scanRes=[],camStream=null,camSnaps=[],selColor='#1a56db';
 
 function gs(){return JSON.parse(localStorage.getItem(LS_KEY)||'null')||{users:[],curId:null};}
-// cloudReady turns true only after the server's copy of solevault/data has been read.
-// Until then nothing is written to the cloud, so a new or cleared browser can never
-// overwrite the real inventory (this is what replaced it with starter pairs on Dec 4, 2026).
+// ── CLOUD DATA ───────────────────────────────────────────────────────────────
+// Signed in, the list lives in your own folder: {ROOT}/{account} holds your profiles and
+// targets, {ROOT}/{account}/items holds one record per pair (in stock or sold), and
+// {ROOT}/{account}/backups holds one full copy per day (newest 30 kept).
+// Only changed pairs are written, so two devices editing different pairs never overwrite each other.
+// cloudReady turns true only after your folder has been read from the server (or from this
+// device's own copy of an earlier visit). Until then nothing is written, so a new or cleared
+// browser can never overwrite the real inventory (what replaced it with starter pairs on Dec 4, 2026).
 let cloudReady=false;
-// Test copy only: true when the database doesn't let the test copy use its own cloud record yet
-// (until the Firebase rules step). Then test data stays in this browser and nothing goes to the cloud.
+// Test copy only: true when test data stays in this browser and nothing goes to the cloud.
 let testLocalOnly=false;
-function ss(){
-  const now=new Date().toISOString();
-  localStorage.setItem(LS_KEY,JSON.stringify({users,curId,updatedAt:now}));
-  pushCloud(now);
+let me=null;                          // the signed-in Google account
+let cloudMeta=null,cloudItems={},metaSnap=null,itemsSnap=null,unsubs=[],setupRunning=false,backupDone=false,seenServer=false;
+const LOCAL_CHOICE=LS_KEY+'_localonly';
+function userRoot(){return db.collection(ROOT).doc(me.uid);}
+function itemsCol(){return userRoot().collection('items');}
+function backupsCol(){return userRoot().collection('backups');}
+function legacyDoc(){return db.collection('solevault').doc('data');} // old single record from before sign-in: only ever read
+function clone(x){return JSON.parse(JSON.stringify(x));}
+// Same text for the same data whatever order its fields are in (the cloud sorts fields).
+function cj(x){
+  if(Array.isArray(x))return'['+x.map(v=>v===undefined?'null':cj(v)).join(',')+']';
+  if(x&&typeof x==='object')return'{'+Object.keys(x).filter(k=>x[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+cj(x[k])).join(',')+'}';
+  const s=JSON.stringify(x);return s===undefined?'null':s;
 }
-function pushCloud(now){
-  if(!db)return;
-  if(!cloudReady){setFbStatus('local');return;}
+function itemKey(pid,k,id){return(String(pid)+'_'+k+'_'+String(id)).replace(/\//g,'_');}
+// Splits the list into what the cloud keeps: the profiles, and one record per pair.
+function toCloud(us){
+  const profiles=[],items={};
+  (us||[]).forEach(u=>{
+    const p={};Object.keys(u).forEach(k=>{if(k!=='inventory'&&k!=='sold')p[k]=u[k];});profiles.push(p);
+    [['inventory','inv'],['sold','sold']].forEach(([f,k])=>(u[f]||[]).forEach(it=>{
+      let key=itemKey(u.id,k,it.id),n=0;while(items[key+(n?'~'+n:'')])n++;
+      items[key+(n?'~'+n:'')]={p:u.id,k,d:it};
+    }));
+  });
+  return clone({profiles,items});
+}
+function fromCloud(meta,items){
+  const out=((meta&&meta.profiles)||[]).map(p=>Object.assign({},p,{inventory:[],sold:[]}));
+  const by={};out.forEach(p=>{by[p.id]=p;});
+  Object.keys(items||{}).map(key=>[key,items[key]])
+    .sort((a,b)=>((a[1].o||0)-(b[1].o||0))||(a[0]<b[0]?-1:a[0]>b[0]?1:0))
+    .forEach(([key,v])=>{
+      let p=by[v.p];
+      if(!p){p={id:v.p,name:'Recovered items',color:'#6b7280',targets:[],inventory:[],sold:[]};out.push(p);by[v.p]=p;}
+      (v.k==='sold'?p.sold:p.inventory).push(v.d);
+    });
+  return clone(out); // a separate copy, so edits to the list are seen as changes
+}
+function defaultProfile(){return{id:'u_default',name:'My Collection',color:'#1a56db',inventory:[],sold:[],targets:[]};}
+function pairCount(us){return(us||[]).reduce((n,u)=>n+(u.inventory||[]).length,0);}
+// Which profile is open is kept per device.
+function fixCur(){
+  if(users.some(u=>u.id===curId))return;
+  const c=localStorage.getItem(LS_KEY+'_cur');
+  curId=users.some(u=>u.id===c)?c:((users[0]||{}).id||null);
+}
+function saveLocal(){
+  localStorage.setItem(LS_KEY,JSON.stringify({users,curId,updatedAt:new Date().toISOString()}));
+  if(curId)localStorage.setItem(LS_KEY+'_cur',curId);
+}
+function ss(opts){saveLocal();pushCloud(opts||{});}
+function pushCloud(opts){
+  opts=opts||{};
   if(testLocalOnly){setFbStatus('testlocal');return;}
+  if(!db)return;
+  if(!me){setFbStatus('signedout');return;}
+  if(!cloudReady){setFbStatus('local');return;}
   if(starterOnly(users)){console.warn('SoleVault: not syncing, only starter pairs here');return;}
+  const next=toCloud(users),ops=[],now=new Date().toISOString();
+  let o=Object.keys(cloudItems).reduce((m,k)=>Math.max(m,cloudItems[k].o||0),0);
+  Object.keys(next.items).forEach(key=>{
+    const v=next.items[key],c=cloudItems[key];
+    if(c&&c.p===v.p&&c.k===v.k&&cj(c.d)===cj(v.d))return;
+    ops.push({t:'set',key,data:{p:v.p,k:v.k,o:c&&c.o!=null?c.o:++o,d:v.d,at:now}});
+  });
+  const dels=Object.keys(cloudItems).filter(key=>!next.items[key]);
+  // Safety: a change that would remove more than 5 pairs at once has to be confirmed.
+  if(dels.length>5&&!opts.bulk&&!confirm('This would remove '+dels.length+' of your '+Object.keys(cloudItems).length+' saved pairs. Remove them?')){rebuild(true);return;}
+  dels.forEach(key=>ops.push({t:'del',key}));
+  const metaChanged=!cloudMeta||cj(cloudMeta.profiles||[])!==cj(next.profiles);
+  if(!ops.length&&!metaChanged)return;
   setFbStatus('saving');
-  cloudDoc().set({users,curId,updatedAt:now})
-    .then(()=>setFbStatus('live'))
-    .catch(e=>{console.warn('Firebase save failed',e);setFbStatus('error');});
+  const batches=[];
+  for(let i=0;i<ops.length;i+=400){
+    const b=db.batch();
+    ops.slice(i,i+400).forEach(op=>op.t==='del'?b.delete(itemsCol().doc(op.key)):b.set(itemsCol().doc(op.key),op.data));
+    batches.push(b);
+  }
+  if(metaChanged){
+    if(!batches.length)batches.push(db.batch());
+    batches[batches.length-1].set(userRoot(),Object.assign({},cloudMeta||{},{profiles:next.profiles,updatedAt:now,schema:2}));
+  }
+  Promise.all(batches.map(b=>b.commit())).catch(cloudError);
+}
+// Rebuilds the list from what the cloud holds. Returns true when something changed.
+function rebuild(force){
+  if(!cloudMeta)return false;
+  let next=fromCloud(cloudMeta,cloudItems);
+  if(!next.length)next=[defaultProfile()];
+  if(!force&&cj(next)===cj(users))return false;
+  users=next;fixCur();saveLocal();
+  renderDrawer();updateHdr();renderAll();
+  return true;
+}
+function startCloud(){
+  stopCloud();
+  cloudMeta=null;cloudItems={};metaSnap=null;itemsSnap=null;backupDone=false;seenServer=false;
+  setFbStatus('waiting');
+  unsubs.push(userRoot().onSnapshot({includeMetadataChanges:true},s=>{
+    metaSnap={exists:s.exists,fromCache:s.metadata.fromCache,pending:s.metadata.hasPendingWrites};
+    cloudMeta=s.exists?s.data():null;
+    if(!s.exists&&!s.metadata.fromCache&&!cloudReady){firstSetup();return;}
+    onCloudChange();
+  },cloudError));
+  unsubs.push(itemsCol().onSnapshot({includeMetadataChanges:true},qs=>{
+    const m={};qs.docs.forEach(d=>{m[d.id]=d.data();});cloudItems=m;
+    itemsSnap={fromCache:qs.metadata.fromCache,pending:qs.metadata.hasPendingWrites};
+    onCloudChange();
+  },cloudError));
+}
+function stopCloud(){unsubs.forEach(f=>{try{f();}catch(e){}});unsubs=[];cloudReady=false;}
+function syncedKey(){return LS_KEY+'_synced_'+(me&&me.uid);}
+function onCloudChange(){
+  if(!metaSnap||!itemsSnap)return;
+  if(!cloudReady){
+    if(!metaSnap.exists)return;
+    const fromServer=!metaSnap.fromCache&&!itemsSnap.fromCache;
+    const fromOwnCache=metaSnap.fromCache&&itemsSnap.fromCache&&localStorage.getItem(syncedKey())==='1';
+    if(!fromServer&&!fromOwnCache){setFbStatus('waiting');return;}
+    backupLocal(fromCloud(cloudMeta,cloudItems));
+    cloudReady=true;
+    localStorage.removeItem(LOCAL_CHOICE);
+    const n=document.getElementById('env-note');if(n)n.style.display='none';
+    rebuild(true);
+  }else rebuild(false);
+  const cache=metaSnap.fromCache||itemsSnap.fromCache;
+  if(!cache)seenServer=true;
+  setFbStatus(metaSnap.pending||itemsSnap.pending?'saving':cache?(seenServer?'offline':'waiting'):'live');
+  if(!cache){localStorage.setItem(syncedKey(),'1');dailyBackup();}
+}
+// First sign-in on this account: make your folder. The live app moves your list over from the
+// old single record (which is only read, never changed); otherwise this browser's pairs go up.
+async function firstSetup(){
+  if(setupRunning)return;setupRunning=true;setFbStatus('saving');
+  try{
+    let src=null,from='empty';
+    if(SV_ENV==='prod'){
+      const old=await legacyDoc().get({source:'server'}).catch(()=>null);
+      if(old&&old.exists&&hasPairs((old.data()||{}).users)){src=old.data().users;from='solevault/data';}
+    }
+    if(!src){const local=gs().users;if(hasPairs(local)&&!starterOnly(local)){src=local;from='this browser';}}
+    if(!src)src=[defaultProfile()];
+    const c=toCloud(src),now=new Date().toISOString(),keys=Object.keys(c.items),batches=[];
+    for(let i=0;i<keys.length;i+=400){
+      const b=db.batch();
+      keys.slice(i,i+400).forEach((k,j)=>b.set(itemsCol().doc(k),{p:c.items[k].p,k:c.items[k].k,o:i+j+1,d:c.items[k].d,at:now}));
+      batches.push(b);
+    }
+    const mb=db.batch();mb.set(userRoot(),{profiles:c.profiles,schema:2,createdAt:now,updatedAt:now,startedFrom:from});batches.push(mb);
+    await Promise.all(batches.map(b=>b.commit()));
+  }catch(e){cloudError(e);}
+  finally{setupRunning=false;}
+}
+function cloudError(err){
+  console.warn('SoleVault cloud error',err);
+  const code=err&&err.code;
+  if(code==='permission-denied'){
+    stopCloud();setFbStatus('denied');
+    if(SV_ENV==='test'&&localStorage.getItem(LOCAL_CHOICE)==='1'){useLocalOnly(false);return;}
+    showSignin('denied');return;
+  }
+  setFbStatus(code==='unavailable'?'offline':'error');
 }
 // Starter pairs are the 5 sample pairs (SEED) the app used to add on a new browser.
 function skuNorm(x){return String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
@@ -951,22 +1150,60 @@ function starterOnly(us){
 }
 function hasPairs(us){return(us||[]).some(u=>(u.inventory||[]).length||(u.sold||[]).length);}
 // Before the cloud copy replaces this browser's copy, keep this browser's copy as a backup
-// (localStorage keys sv2_backup_<time>, newest 3 kept) unless it is empty, starter-only or the same.
+// (localStorage keys <key>_backup_<time>, newest 3 kept) unless it is empty, starter-only or the same.
 function backupLocal(cloudUsers){
   try{
     const local=gs();
     if(!hasPairs(local.users)||starterOnly(local.users))return;
-    if(JSON.stringify(local.users)===JSON.stringify(cloudUsers||[]))return;
+    if(cj(local.users)===cj(cloudUsers||[]))return;
     localStorage.setItem(LS_BACKUP+Date.now(),JSON.stringify(local));
     const keys=Object.keys(localStorage).filter(k=>k.startsWith(LS_BACKUP)).sort();
     while(keys.length>3)localStorage.removeItem(keys.shift());
   }catch(e){console.warn('SoleVault: backup of this browser\'s copy failed',e);}
 }
-function adoptCloud(data){
-  users=data.users||users;
-  curId=data.curId&&users.some(u=>u.id===data.curId)?data.curId:(users.some(u=>u.id===curId)?curId:(users[0]||{}).id||null);
-  localStorage.setItem(LS_KEY,JSON.stringify({users,curId,updatedAt:data.updatedAt}));
-  renderDrawer();updateHdr();renderAll();
+// ── DAILY BACKUPS ────────────────────────────────────────────────────────────
+function todayId(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function backupBody(us){
+  let j=JSON.stringify({users:us});
+  if(j.length>900000)j=JSON.stringify({users:us.map(u=>Object.assign({},u,{inventory:(u.inventory||[]).map(x=>Object.assign({},x,{hist:[]})),sold:(u.sold||[]).map(x=>Object.assign({},x,{hist:[]}))}))});
+  return j;
+}
+function backupDoc(us){return{savedAt:new Date().toISOString(),pairs:pairCount(us),sold:(us||[]).reduce((n,u)=>n+(u.sold||[]).length,0),json:backupBody(us)};}
+async function dailyBackup(){
+  if(backupDone||!cloudReady||testLocalOnly||!me)return;backupDone=true;
+  if(!hasPairs(users))return;
+  try{
+    const ref=backupsCol().doc(todayId());
+    const s=await ref.get({source:'server'});
+    if(!s.exists)await ref.set(backupDoc(users));
+    const qs=await backupsCol().get({source:'server'});
+    const ids=qs.docs.map(d=>d.id).sort();
+    while(ids.length>30)await backupsCol().doc(ids.shift()).delete();
+  }catch(e){console.warn('SoleVault: daily backup failed',e);}
+}
+async function openBackups(){
+  openModal('sync-modal');
+  const el=document.getElementById('backup-list');if(!el)return;
+  if(testLocalOnly||!me||!cloudReady){el.innerHTML='<div style="font-size:14px;color:var(--gray6);">Daily backups start once you\'re signed in and synced.</div>';return;}
+  el.innerHTML='<div style="font-size:14px;color:var(--gray6);">Loading…</div>';
+  try{
+    const qs=await backupsCol().get();
+    const rows=qs.docs.map(d=>({id:d.id,v:d.data()})).sort((a,b)=>a.id<b.id?1:-1);
+    el.innerHTML=rows.length?rows.map(r=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;"><span><b>${r.id.slice(0,10)}</b>${r.id.length>10?' (before a restore)':''} · ${r.v.pairs||0} pairs${r.v.sold?' · '+r.v.sold+' sold':''}</span><button class="btn btn-ghost btn-sm" style="min-height:36px;" onclick="restoreBackup('${r.id}')">Restore</button></div>`).join('')
+      :'<div style="font-size:14px;color:var(--gray6);">No backups yet. The first one is saved the next time SoleVault opens.</div>';
+  }catch(e){el.innerHTML='<div style="font-size:14px;color:var(--red);">Couldn\'t load backups ('+(e.code||e.message)+').</div>';}
+}
+async function restoreBackup(id){
+  if(!me||!cloudReady)return;
+  try{
+    const s=await backupsCol().doc(id).get();if(!s.exists){alert('That backup is gone.');return;}
+    const b=JSON.parse((s.data()||{}).json||'{}');
+    if(!b.users||!Array.isArray(b.users)){alert('That backup can\'t be read.');return;}
+    if(!confirm('Replace your current list ('+pairCount(users)+' pairs) with the backup from '+id.slice(0,10)+' ('+pairCount(b.users)+' pairs)?\n\nYour current list is saved as a backup first.'))return;
+    await backupsCol().doc(todayId()+'-before-restore-'+Date.now()).set(backupDoc(users));
+    users=b.users;fixCur();ss({bulk:true});renderDrawer();updateHdr();renderAll();
+    closeModal('sync-modal');alert('Restored the backup from '+id.slice(0,10)+'.');
+  }catch(e){alert('Restore didn\'t work: '+(e.code||e.message));}
 }
 function cu(){return users.find(u=>u.id===curId)||null;}
 function inv(){return(cu()||{}).inventory||[];}
@@ -988,88 +1225,169 @@ const SEED=[
 ];
 
 // TEST COPY ONLY: replaces the test copy's items with a fresh copy of the real list.
-// The real cloud record is only read here (get), never written.
+// The real list is only read here (get), never written: first your live folder (after the new
+// version is live), otherwise the old single record.
 async function copyLiveToTest(){
   if(SV_ENV!=='test'||!db)return;
-  if(!cloudReady){alert('Still connecting. Wait a few seconds, then try again.');return;}
+  if(!testLocalOnly&&!cloudReady){alert(me?'Still connecting. Wait a few seconds, then try again.':'Sign in first, or choose "Test in this browser only".');return;}
   if(hasPairs(users)&&!confirm('Replace the test copy\'s items with a fresh copy of your real list?\n\nYour real list is only read, never changed.'))return;
   try{
-    const snap=await db.collection('solevault').doc('data').get({source:'server'});
-    if(!snap.exists){alert('No real list was found.');return;}
-    const d=snap.data();
-    users=JSON.parse(JSON.stringify(d.users||[]));
-    curId=d.curId&&users.some(u=>u.id===d.curId)?d.curId:((users[0]||{}).id||null);
-    ss();renderDrawer();updateHdr();renderAll();
-    alert('Copied '+users.reduce((n,u)=>n+(u.inventory||[]).length,0)+' items into the test copy.');
-  }catch(e){alert('Could not read your real list: '+e.message);}
+    let src=null;
+    if(me){
+      const live=db.collection('sv').doc(me.uid);
+      const s=await live.get({source:'server'}).catch(()=>null);
+      if(s&&s.exists){
+        const qs=await live.collection('items').get({source:'server'});
+        const m={};qs.docs.forEach(d=>{m[d.id]=d.data();});src=fromCloud(s.data(),m);
+      }
+    }
+    if(!src){const snap=await legacyDoc().get({source:'server'});if(snap.exists)src=(snap.data()||{}).users;}
+    if(!src||!hasPairs(src)){alert('No real list was found.');return;}
+    users=clone(src);fixCur();
+    ss({bulk:true});renderDrawer();updateHdr();renderAll();
+    alert('Copied '+pairCount(users)+' items into the test copy.');
+  }catch(e){alert('Could not read your real list: '+(e.message||e.code));}
 }
 function showEnv(){
-  if(SV_ENV!=='test')return;
+  const v=document.getElementById('sv-ver');
+  if(SV_ENV!=='test'){if(v)v.textContent='· version '+SV_BUILD;return;}
   const b=document.getElementById('env-banner');if(b)b.style.display='block';
-  const v=document.getElementById('sv-ver');if(v)v.textContent='· TEST build '+SV_BUILD;
+  if(v)v.textContent='· TEST build '+SV_BUILD;
   document.title='TEST · '+document.title;
 }
-const SV_BUILD='Dec 6 B';
+const SV_BUILD='Dec 6 C';
 function initApp(){
   showEnv();
-  // Start with localStorage immediately so app loads fast
+  // Start with this browser's copy so the app shows something at once; the cloud copy wins once it loads.
   const store=gs();
-  if(store.users&&store.users.length){users=store.users;curId=store.curId||users[0].id;}
+  if(store.users&&store.users.length){users=store.users;curId=localStorage.getItem(LS_KEY+'_cur')||store.curId;fixCur();}
   else{
     const oldInv=SV_ENV==='prod'?JSON.parse(localStorage.getItem('solevault_inv')||'null'):null;
-    // No starter pairs and no save here: the cloud copy loads below.
-    users=[{id:'u_default',name:'My Collection',color:'#1a56db',inventory:oldInv||[],sold:[],targets:[]}];
+    // No starter pairs here.
+    users=[Object.assign(defaultProfile(),{inventory:oldInv||[]})];
     curId='u_default';
-    if(oldInv&&oldInv.length)ss();
-  }
-  // Auto-migrate old format
-  const oldData=SV_ENV==='prod'?JSON.parse(localStorage.getItem('solevault_inv')||'null'):null;
-  if(oldData&&oldData.length&&users.length&&(!users[0].inventory||!users[0].inventory.length)){
-    users[0].inventory=oldData;ss();
+    if(oldInv&&oldInv.length)saveLocal();
   }
   renderDrawer();updateHdr();renderAll();
   setInterval(()=>{const el=document.getElementById('clock-date');if(el)el.textContent=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});},1000);
   setupDrop();
   if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-
-  // Connect to Firebase and set up real-time listener
-  if(db){
-    setFbStatus('waiting');
-    cloudDoc().onSnapshot({includeMetadataChanges:true},doc=>{
-      const md=doc.metadata;
-      if(md.hasPendingWrites)return; // this device's own save, not yet confirmed
-      if(md.fromCache){if(!cloudReady)setFbStatus('waiting');return;} // only the server's copy counts
-      if(!cloudReady){
-        // First answer from the server: the cloud copy wins over this browser's copy.
-        if(doc.exists){const data=doc.data();backupLocal(data.users);cloudReady=true;adoptCloud(data);}
-        else{
-          // The cloud has no copy at all: only now may this browser's pairs go up, never starter pairs.
-          cloudReady=true;
-          if(hasPairs(users)&&!starterOnly(users))ss();
-        }
-        setFbStatus('live');return;
-      }
-      if(doc.exists){
-        const data=doc.data();
-        // After loading, take changes made on other devices when they are newer
-        const fbTime=new Date(data.updatedAt||0).getTime();
-        const localTime=new Date(gs().updatedAt||0).getTime();
-        if(fbTime>localTime)adoptCloud(data);
-      }
-      setFbStatus('live');
-    },err=>{
-      console.warn('Firebase listener error',err);
-      if(SV_ENV==='test'&&err&&err.code==='permission-denied'){
-        // The database only allows the real record today. Keep the test copy in this browser.
-        testLocalOnly=true;cloudReady=true;setFbStatus('testlocal');
-        const n=document.getElementById('env-note');if(n)n.style.display='inline';
-        return;
-      }
-      setFbStatus('offline');
-    });
-  }
+  updateAcct();
+  if(db)startAuth();
+  else if(SV_ENV==='test')useLocalOnly(false);
+  else setFbStatus('offline');
 }
-
+// ── SIGN-IN ──────────────────────────────────────────────────────────────────
+// SoleVault opens only for a signed-in Google account; the database rules (Lock the database)
+// let only your account in. The test copy can also run without signing in, keeping test data
+// in this browser only.
+function startAuth(){
+  if(!auth){
+    if(SV_ENV==='test'){useLocalOnly(false);return;}
+    showSignin('signin','Sign-in couldn\'t load. Check your connection, then reload this page.',true);return;
+  }
+  auth.getRedirectResult().catch(signinError);
+  auth.onAuthStateChanged(u=>{
+    me=u||null;updateAcct();
+    if(me){testLocalOnly=false;hideSignin();startCloud();return;}
+    stopCloud();
+    if(SV_ENV==='test'&&localStorage.getItem(LOCAL_CHOICE)==='1'){useLocalOnly(false);return;}
+    setFbStatus('signedout');showSignin('signin');
+  });
+}
+function signIn(){
+  localStorage.removeItem(LOCAL_CHOICE);
+  if(!auth){showSignin('signin','Sign-in couldn\'t load. Check your connection, then reload this page.');return;}
+  const p=new firebase.auth.GoogleAuthProvider();
+  if(p.setCustomParameters)p.setCustomParameters({prompt:'select_account'});
+  showSignin('busy');
+  auth.signInWithPopup(p).catch(e=>{
+    const c=e&&e.code;
+    if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment')return auth.signInWithRedirect(p).catch(signinError);
+    signinError(e);
+  });
+}
+function signinError(e){
+  const c=(e&&e.code)||'';
+  if(!c&&!(e&&e.message))return;
+  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'){if(!me)showSignin('signin');return;}
+  let msg='Sign-in didn\'t work ('+(c||e.message)+'). Try again.';
+  if(c==='auth/operation-not-allowed'||c==='auth/configuration-not-found')msg='Google sign-in isn\'t switched on in Firebase yet. That\'s step 1 of the setup.';
+  else if(c==='auth/unauthorized-domain')msg='Firebase doesn\'t allow this address yet. That\'s step 2 of the setup (add giventofly21.github.io).';
+  else if(c==='auth/network-request-failed')msg='No connection. Check your internet, then try again.';
+  showSignin('signin',msg);
+}
+function signOut(){if(!auth||!me)return;if(!confirm('Sign out of SoleVault on this device?'))return;closeDrawer();auth.signOut();}
+function signOutNow(){if(auth)auth.signOut();}
+function retryCloud(){localStorage.removeItem(LOCAL_CHOICE);if(!me){showSignin('signin');return;}testLocalOnly=false;hideSignin();updateAcct();startCloud();}
+// Test copy only: keep test data in this browser; nothing goes to the cloud.
+function useLocalOnly(remember){
+  if(SV_ENV!=='test')return;
+  if(remember)localStorage.setItem(LOCAL_CHOICE,'1');
+  stopCloud();testLocalOnly=true;cloudReady=true;hideSignin();setFbStatus('testlocal');
+  const n=document.getElementById('env-note');if(n)n.style.display='inline';
+  updateAcct();
+}
+function hideSignin(){const el=document.getElementById('signin');if(el)el.style.display='none';}
+function showSignin(state,msg,noButton){
+  const el=document.getElementById('signin');if(!el)return;
+  const t=document.getElementById('signin-title'),m=document.getElementById('signin-msg'),b=document.getElementById('signin-btns');
+  const btn=(label,fn,primary)=>`<button onclick="${fn}" style="min-height:48px;font-size:16px;font-weight:600;border-radius:10px;cursor:pointer;padding:10px 16px;width:100%;${primary?'background:#1a56db;color:#fff;border:0;':'background:#fff;color:#1f2937;border:1px solid #d1d5db;'}">${label}</button>`;
+  const test=SV_ENV==='test';
+  let h='';
+  if(state==='busy'){t.textContent='Signing in…';m.textContent='Finish in the Google window that opened.';}
+  else if(state==='denied'){
+    t.textContent='One more step';
+    m.textContent='You\'re signed in as '+((me&&me.email)||'an account')+', but your database doesn\'t let this account in yet. If you just turned on sign-in, copy the rules into Firebase, then press Try again. If this isn\'t your account, sign out and use yours.';
+    h=btn('Show the rules','openRules()',true)+btn('Try again','retryCloud()')+(test?btn('Keep testing in this browser only','useLocalOnly(true)'):'')+btn('Sign out','signOutNow()');
+  }else{
+    t.textContent='Sign in to SoleVault';
+    m.textContent=msg||'Your list is private to your Google account.';
+    h=(noButton?'':btn('Sign in with Google','signIn()',true))+(test?btn('Test in this browser only','useLocalOnly(true)'):'');
+  }
+  b.innerHTML=h;
+  const tag=document.getElementById('signin-env');if(tag)tag.style.display=test?'block':'none';
+  el.style.display='block';
+}
+function updateAcct(){
+  const e=document.getElementById('acct-email');if(e)e.textContent=me?('Signed in as '+me.email):(testLocalOnly?'Not signed in (test data in this browser)':'Not signed in');
+  const show=(id,on)=>{const x=document.getElementById(id);if(x)x.style.display=on?'':'none';};
+  show('acct-signout',!!me);show('acct-signin',!me&&!!auth);show('acct-rules',!!me);show('acct-retry',!!me&&testLocalOnly);
+  const eb=document.getElementById('env-signin');if(eb)eb.style.display=(!me&&!!auth&&testLocalOnly)?'inline-block':'none';
+}
+// ── LOCK THE DATABASE ────────────────────────────────────────────────────────
+// Rules for Firestore (Firebase console > Firestore Database > Rules) that let only the
+// signed-in account in. Filled in from the account itself, so nobody has to type it.
+function rulesText(email){
+  email=String(email||'').replace(/["\\\s]/g,'');
+  const you='request.auth != null\n        && request.auth.token.email == "'+email+'"\n        && request.auth.token.email_verified == true';
+  const old=SV_ENV==='prod'
+    ?'    // Old single record from before sign-in: read only, and only for you.\n    match /solevault/data {\n      allow read: if '+you+';\n    }\n'
+    :'    // Old single record: the live app keeps using it until the new version goes live.\n    match /solevault/data {\n      allow read, write: if true;\n    }\n';
+  return "rules_version = '2';\n"+
+    "service cloud.firestore {\n"+
+    "  match /databases/{database}/documents {\n"+
+    "    // Only "+email+" can open SoleVault (live app and test copy).\n"+
+    "    function isYou(uid) {\n"+
+    "      return "+you+"\n        && request.auth.uid == uid;\n"+
+    "    }\n"+
+    "    match /sv/{uid}/{rest=**} {\n      allow read, write: if isYou(uid);\n    }\n"+
+    "    match /sv_test/{uid}/{rest=**} {\n      allow read, write: if isYou(uid);\n    }\n"+
+    old+
+    "  }\n}\n";
+}
+function openRules(){
+  if(!me){alert('Sign in first. The rules use the account you sign in with.');return;}
+  document.getElementById('rules-intro').textContent='These rules let only '+me.email+' open SoleVault. Nobody else can read or change your list.';
+  document.getElementById('rules-text').value=rulesText(me.email);
+  document.getElementById('rules-copied').style.display='none';
+  openModal('rules-modal');
+}
+function copyRules(){
+  const ta=document.getElementById('rules-text'),done=()=>{document.getElementById('rules-copied').style.display='block';};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value).then(done).catch(()=>{ta.select();document.execCommand('copy');done();});
+  else{ta.select();document.execCommand('copy');done();}
+}
 function renderDrawer(){
   const el=document.getElementById('drawer-users');
   el.innerHTML=users.map(u=>`<div class="user-chip ${u.id===curId?'active':''}" onclick="switchUser('${u.id}')"><div class="user-av" style="background:${u.color||'#1a56db'}">${u.name[0].toUpperCase()}</div><div><div class="user-name">${u.name}</div><div class="user-stats">${(u.inventory||[]).length} pairs · ${(u.sold||[]).length} sold</div></div></div>`).join('')+
@@ -1634,13 +1952,15 @@ function importData(){
   const raw=document.getElementById('import-data').value.trim();
   document.getElementById('import-confirm').style.display='none';
   document.getElementById('import-error').style.display='none';
-  try{
-    const parsed=JSON.parse(raw);
-    if(!parsed.users||!Array.isArray(parsed.users))throw new Error('Invalid');
-    localStorage.setItem(LS_KEY,raw);
-    document.getElementById('import-confirm').style.display='block';
-    setTimeout(()=>{closeModal('sync-modal');location.reload();},1500);
-  }catch(e){document.getElementById('import-error').style.display='block';}
+  let parsed;
+  try{parsed=JSON.parse(raw);if(!parsed.users||!Array.isArray(parsed.users))throw new Error('Invalid');}
+  catch(e){document.getElementById('import-error').style.display='block';return;}
+  if(db&&me&&!cloudReady){alert('Still loading your inventory from the cloud. Wait until the top says "synced", then import again.');return;}
+  if(!confirm('Replace your current list ('+pairCount(users)+' pairs) with the pasted data ('+pairCount(parsed.users)+' pairs)?'))return;
+  users=parsed.users;curId=parsed.curId;fixCur();
+  ss({bulk:true});renderDrawer();updateHdr();renderAll();
+  document.getElementById('import-confirm').style.display='block';
+  setTimeout(()=>{closeModal('sync-modal');document.getElementById('import-confirm').style.display='none';},1500);
 }
 
 // ── IMPORT CSV ────────────────────────────────────────────────────────────────
