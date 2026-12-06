@@ -10,293 +10,335 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>SoleVault — Resale Intelligence</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<title>SoleVault</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 :root{
-  --accent:#1a56db;--accent-light:#e8f0fd;--accent-dark:#1340a8;
-  --gold:#b8860b;--gold-light:#fef9ec;
-  --green:#16a34a;--green-light:#f0fdf4;
-  --red:#dc2626;--red-light:#fef2f2;
-  --orange:#ea580c;--orange-light:#fff7ed;
-  --gray1:#f8f9fa;--gray2:#f1f3f5;--gray3:#e9ecef;--gray4:#ced4da;
-  --gray5:#adb5bd;--gray6:#6c757d;--gray7:#495057;--gray8:#343a40;--gray9:#212529;
-  --white:#ffffff;--border:#dee2e6;
-  --shadow:0 1px 3px rgba(0,0,0,0.08);
-  --shadow-md:0 4px 12px rgba(0,0,0,0.1);
-  --radius:8px;--radius-sm:4px;--radius-lg:12px;
-  --font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:light dark;
+  --bg:#f5f6f8;--white:#ffffff;--surface2:#f8f9fb;
+  --gray1:#f8f9fb;--gray2:#f1f3f6;--gray3:#e4e7ec;--gray4:#98a2b3;
+  --gray5:#667085;--gray6:#4b5565;--gray7:#344054;--gray8:#1d2939;--gray9:#101828;
+  --border:#dde2e9;
+  --accent:#1d4ed8;--accent-text:#1d4ed8;--accent-light:#e8effd;--accent-dark:#1e40af;
+  --green:#047857;--green-light:#ecfdf3;--red:#b42318;--red-light:#fef3f2;
+  --orange:#b54708;--orange-light:#fffaeb;--purple:#6d28d9;--purple-light:#f4f0ff;
+  --gold:#b54708;--gold-light:#fffaeb;
+  --shadow:0 1px 2px rgba(16,24,40,.06);--shadow-md:0 6px 20px rgba(16,24,40,.10);
+  --radius:12px;--radius-sm:8px;--radius-lg:16px;
+  --font:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif;
+  --nav-w:236px;--detail-w:400px;
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
 }
-body{font-family:var(--font);background:var(--gray1);color:var(--gray9);min-height:100vh;font-size:15px;line-height:1.5;}
-.app{display:flex;flex-direction:column;min-height:100vh;}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0c1117;--white:#151b23;--surface2:#1a212b;
+  --gray1:#1a212b;--gray2:#212934;--gray3:#2c3542;--gray4:#7c8695;
+  --gray5:#a4adba;--gray6:#bac2cd;--gray7:#d0d6de;--gray8:#e4e8ed;--gray9:#f3f5f7;
+  --border:#2c3542;
+  --accent:#2f66e0;--accent-text:#8db4ff;--accent-light:#17284a;--accent-dark:#2453c0;
+  --green:#4ade80;--green-light:#0f2a1c;--red:#fb8a80;--red-light:#2c1513;
+  --orange:#fdb022;--orange-light:#2b1f0b;--purple:#c4b5fd;--purple-light:#231a3d;
+  --gold:#fdb022;--gold-light:#2b1f0b;
+  --shadow:0 1px 2px rgba(0,0,0,.4);--shadow-md:0 8px 24px rgba(0,0,0,.5);
+}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+body{font-family:var(--font);background:var(--bg);color:var(--gray9);font-size:16px;line-height:1.45;min-height:100vh;}
+button,input,select,textarea{font:inherit;color:inherit;}
+button{cursor:pointer;}
+:focus-visible{outline:3px solid var(--accent-text);outline-offset:2px;}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+.num{font-variant-numeric:tabular-nums;}
+.muted{color:var(--gray5);}
+.up{color:var(--green);} .down{color:var(--red);} .warn{color:var(--orange);}
+.logo-icon{width:36px;height:36px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px;flex-shrink:0;}
 
-/* HEADER */
-.header{background:var(--white);border-bottom:1px solid var(--border);padding:0 20px;display:flex;align-items:center;justify-content:space-between;height:62px;position:sticky;top:0;z-index:50;box-shadow:var(--shadow);}
-.logo-wrap{display:flex;align-items:center;gap:10px;}
-.logo-icon{width:36px;height:36px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px;}
-.logo-text{font-size:18px;font-weight:800;color:var(--gray9);}
-.logo-sub{font-size:11px;color:var(--gray5);text-transform:uppercase;letter-spacing:0.5px;}
-.nav-desktop{display:flex;gap:2px;}
-.nav-btn{padding:8px 13px;font-size:13px;font-weight:500;background:transparent;border:none;border-radius:6px;color:var(--gray6);cursor:pointer;transition:all 0.15s;white-space:nowrap;}
-.nav-btn:hover{background:var(--gray2);color:var(--gray9);}
-.nav-btn.active{background:var(--accent-light);color:var(--accent);font-weight:600;}
-.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:6px;border:none;background:none;}
-.hamburger span{width:22px;height:2px;background:var(--gray7);border-radius:2px;}
-.header-right{display:flex;align-items:center;gap:12px;}
-.hdr-date{font-size:12px;color:var(--gray5);}
-.hdr-user{display:flex;align-items:center;gap:8px;cursor:pointer;padding:5px 10px;border-radius:var(--radius);border:1px solid var(--border);transition:background 0.15s;}
-.hdr-user:hover{background:var(--gray2);}
-.u-av{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-.u-nm{font-size:13px;font-weight:600;color:var(--gray7);}
-
-/* DRAWER */
-.drawer-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:200;}
-.drawer-overlay.open{display:block;}
-.drawer{position:fixed;top:0;left:-290px;width:290px;height:100%;background:var(--white);z-index:201;transition:left 0.25s ease;box-shadow:var(--shadow-md);display:flex;flex-direction:column;overflow-y:auto;}
-.drawer.open{left:0;}
-.drawer-hdr{padding:18px 16px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
-.drawer-close{background:none;border:none;font-size:22px;cursor:pointer;color:var(--gray5);padding:2px 6px;border-radius:4px;}
-.drawer-section{font-size:11px;font-weight:700;color:var(--gray4);text-transform:uppercase;letter-spacing:1px;padding:14px 16px 4px;}
-.drawer-btn{display:flex;align-items:center;gap:12px;width:100%;padding:11px 16px;border:none;background:none;border-radius:var(--radius);font-size:14px;font-weight:500;color:var(--gray7);cursor:pointer;text-align:left;margin:1px 8px;width:calc(100% - 16px);}
-.drawer-btn:hover{background:var(--gray2);}
-.drawer-btn.active{background:var(--accent-light);color:var(--accent);font-weight:600;}
-.d-icon{font-size:17px;width:24px;text-align:center;}
-
-/* USER AREA */
-.user-area{padding:10px 8px;border-bottom:1px solid var(--border);}
-.user-chip{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--radius);cursor:pointer;transition:all 0.12s;border:2px solid transparent;margin-bottom:3px;}
-.user-chip:hover{background:var(--gray2);}
-.user-chip.active{background:var(--accent-light);border-color:var(--accent);}
-.user-av{width:34px;height:34px;border-radius:50%;color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-.user-name{font-size:14px;font-weight:600;color:var(--gray8);}
-.user-stats{font-size:12px;color:var(--gray5);}
-.add-user-btn{display:flex;align-items:center;gap:8px;padding:9px 12px;border:none;background:none;font-size:13px;color:var(--accent);cursor:pointer;font-weight:600;width:100%;border-radius:var(--radius);}
-.add-user-btn:hover{background:var(--accent-light);}
-
-/* MAIN */
-.main{flex:1;padding:20px;max-width:1400px;margin:0 auto;width:100%;}
+/* ── APP FRAME: phone upright = bottom tabs ── */
+.app{min-height:100vh;}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;align-items:flex-end;justify-content:space-around;
+  background:var(--white);border-top:1px solid var(--border);padding:6px 4px calc(6px + var(--safe-b));}
+.nav-brand,.nav-foot,.nav-spacer,.nav-settings{display:none;}
+.nav-item{flex:1;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:none;border:0;border-radius:12px;color:var(--gray5);font-size:13px;font-weight:600;position:relative;padding:4px 2px;}
+.nav-item svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.nav-item.active{color:var(--accent-text);}
+.nav-count{display:none;}
+.nav-snap .snap-ic{width:60px;height:60px;margin-top:-26px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(29,78,216,.35);border:4px solid var(--white);}
+.nav-snap .snap-ic svg{width:28px;height:28px;}
+.nav-snap{color:var(--accent-text);}
+.lbl-pc{display:none;}
+.main{padding:0 16px calc(96px + var(--safe-b));max-width:1180px;margin:0 auto;}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;padding:12px 0 10px;background:var(--bg);}
+.topbar-title{font-size:24px;font-weight:800;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.icon-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--white);display:inline-flex;align-items:center;justify-content:center;color:var(--gray7);flex-shrink:0;}
+.icon-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.sync-pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--gray5);white-space:nowrap;background:none;border:0;padding:6px 4px;min-height:36px;cursor:pointer;font-family:inherit;}
+.sync-pill .dot{width:9px;height:9px;border-radius:50%;background:var(--gray4);display:inline-block;}
 .view{display:none;}
 .view.active{display:block;}
+.page-head{display:none;}
 
-/* CARDS */
-.card{background:var(--white);border-radius:var(--radius-lg);border:1px solid var(--border);box-shadow:var(--shadow);}
-.card-body{padding:20px;}
-.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
-.stat-card{background:var(--white);border-radius:var(--radius-lg);border:1px solid var(--border);padding:18px 20px;box-shadow:var(--shadow);}
-.stat-label{font-size:11px;font-weight:700;color:var(--gray5);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;}
-.stat-value{font-size:28px;font-weight:800;color:var(--gray9);letter-spacing:-1px;line-height:1.1;}
-.stat-sub{font-size:12px;color:var(--gray5);margin-top:4px;}
-.stat-up{color:var(--green);}
-.stat-down{color:var(--red);}
-.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px;}
-.section-title{font-size:19px;font-weight:700;color:var(--gray9);}
-.panel-title{font-size:14px;font-weight:700;color:var(--gray8);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+/* ── PC: sidebar ── */
+@media (min-width:1024px){
+  .app{display:grid;grid-template-columns:var(--nav-w) minmax(0,1fr);}
+  .app.with-detail{grid-template-columns:var(--nav-w) minmax(0,1fr) var(--detail-w);}
+  .nav{position:sticky;top:0;height:100vh;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;border-top:0;border-right:1px solid var(--border);padding:20px 14px;}
+  .nav-brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;padding:4px 10px 18px;}
+  .nav-item{flex:0 0 auto;flex-direction:row;justify-content:flex-start;gap:12px;font-size:16px;font-weight:600;min-height:48px;padding:0 12px;color:var(--gray7);}
+  .nav-item:hover{background:var(--gray2);}
+  .nav-item.active{background:var(--accent-light);color:var(--accent-text);}
+  .nav-item svg{width:22px;height:22px;}
+  .nav-count{display:inline-block;margin-left:auto;font-size:13px;font-weight:700;color:var(--gray6);background:var(--gray2);border-radius:20px;padding:2px 9px;}
+  .nav-item.active .nav-count{background:var(--white);color:var(--accent-text);}
+  .nav-snap{color:var(--gray7);}
+  .nav-snap .snap-ic{width:auto;height:auto;margin:0;border:0;border-radius:0;background:none;color:inherit;box-shadow:none;}
+  .nav-snap .snap-ic svg{width:22px;height:22px;}
+  .lbl-pc{display:inline;} .lbl-ph{display:none;}
+  .nav-spacer{display:block;flex:1;}
+  .nav-settings{display:flex;}
+  .nav-foot{display:flex;flex-direction:column;gap:6px;padding:12px 10px 0;border-top:1px solid var(--border);font-size:14px;color:var(--gray5);}
+  .main{padding:28px 32px 48px;max-width:none;margin:0;}
+  .topbar{display:none;}
+  .page-head{display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px 14px;margin-bottom:18px;}
+  .page-head h1{font-size:30px;font-weight:800;line-height:1.15;}
+  .page-head .sub{font-size:16px;color:var(--gray5);padding-bottom:3px;}
+}
+/* ── Phone turned sideways (and small tablets sideways): side rail ── */
+@media (max-width:1023px) and (orientation:landscape) and (min-width:560px){
+  .app{display:grid;grid-template-columns:calc(92px + var(--safe-l)) minmax(0,1fr);}
+  .app.with-detail{grid-template-columns:calc(92px + var(--safe-l)) minmax(0,1fr) minmax(0,46%);}
+  .nav{position:sticky;top:0;height:100vh;flex-direction:column;justify-content:space-evenly;align-items:center;border-top:0;border-right:1px solid var(--border);padding:8px 4px 8px calc(4px + var(--safe-l));}
+  .nav-item{flex:0 0 auto;width:80px;min-height:56px;}
+  .nav-snap .snap-ic{margin-top:0;width:56px;height:56px;}
+  .nav-settings{display:flex;}
+  .main{padding:0 calc(16px + var(--safe-r)) 24px 16px;max-width:none;margin:0;}
+  .with-detail .main{padding-right:12px;}
+}
 
-/* BUTTONS */
-.btn{padding:8px 16px;font-size:13px;font-weight:600;border-radius:var(--radius);cursor:pointer;border:1px solid transparent;transition:all 0.15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+/* ── DETAIL PANEL ── */
+.detail{display:none;}
+.app.with-detail .detail{display:block;}
+@media (max-width:1023px) and (orientation:portrait),(max-width:559px){
+  .app.with-detail .detail{position:fixed;inset:0;z-index:120;overflow-y:auto;background:var(--bg);padding:0 16px calc(24px + var(--safe-b));}
+  body.detail-open{overflow:hidden;}
+}
+@media (min-width:1024px),(max-width:1023px) and (orientation:landscape) and (min-width:560px){
+  .app.with-detail .detail{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--white);border-left:1px solid var(--border);padding:0 20px 24px;}
+}
+.detail-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;background:inherit;}
+.detail-hero{border-radius:var(--radius-lg);background:var(--gray2);border:1px solid var(--border);aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:14px;}
+.detail-hero img{width:100%;height:100%;object-fit:contain;background:#fff;}
+.detail h2{font-size:24px;line-height:1.25;font-weight:800;}
+.detail .sub{font-size:16px;color:var(--gray5);margin-top:4px;}
+.detail-tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px;}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.tile{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;min-width:0;}
+.detail .tile{background:var(--surface2);}
+.tile .k{font-size:14px;color:var(--gray5);}
+.tile .v{font-size:22px;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tile .v.small{font-size:16px;font-weight:600;white-space:normal;}
+.sect-title{font-size:18px;font-weight:700;margin:18px 0 10px;}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--gray3);font-size:16px;}
+.kv:last-child{border-bottom:0;}
+.kv span:first-child{color:var(--gray5);}
+.notes{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;font-size:15px;color:var(--gray7);white-space:pre-wrap;overflow-wrap:anywhere;}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;}
+.btn-row .btn{flex:1 1 140px;}
+
+/* ── BUTTONS AND FORMS ── */
+.btn{min-height:44px;padding:10px 18px;font-size:16px;font-weight:700;border-radius:12px;border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;text-decoration:none;transition:background .15s;}
 .btn-primary{background:var(--accent);color:#fff;}
 .btn-primary:hover{background:var(--accent-dark);}
-.btn-ghost{background:var(--white);color:var(--gray7);border-color:var(--border);}
+.btn-ghost{background:var(--white);color:var(--gray8);border-color:var(--border);}
 .btn-ghost:hover{background:var(--gray2);}
-.btn-danger{background:var(--white);color:var(--red);border-color:#fca5a5;font-size:12px;padding:5px 10px;}
+.btn-danger{background:var(--white);color:var(--red);border-color:var(--border);}
 .btn-danger:hover{background:var(--red-light);}
-.btn-scan{background:var(--accent-light);color:var(--accent);border-color:#93c5fd;font-weight:700;}
-.btn-scan:hover{background:#dbeafe;}
-.btn-success{background:var(--green-light);color:var(--green);border-color:#86efac;}
-.btn-success:hover{background:#dcfce7;}
-.btn-sm{padding:5px 10px;font-size:12px;}
-.btn-orange{background:var(--orange-light);color:var(--orange);border-color:#fed7aa;}
-
-/* FORMS */
+.btn-success{background:#047857;color:#fff;}
+.btn-scan{background:var(--accent-light);color:var(--accent-text);border-color:transparent;}
+.btn-orange{background:var(--orange-light);color:var(--orange);}
+.btn-sm{min-height:40px;padding:8px 14px;font-size:15px;}
+.btn-big{min-height:60px;font-size:19px;border-radius:16px;width:100%;}
+.btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.link-btn{background:none;border:0;color:var(--accent-text);font-weight:600;font-size:16px;min-height:44px;padding:0 4px;}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;}
-.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-group{display:flex;flex-direction:column;gap:6px;min-width:0;}
 .form-group.full{grid-column:1/-1;}
-.form-label{font-size:12px;font-weight:700;color:var(--gray7);text-transform:uppercase;letter-spacing:0.3px;}
-.form-input{background:var(--white);border:1px solid var(--border);color:var(--gray9);padding:9px 12px;border-radius:var(--radius);font-size:14px;outline:none;transition:border-color 0.15s;width:100%;font-family:var(--font);}
-.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(26,86,219,0.1);}
+.form-label{font-size:14px;font-weight:700;color:var(--gray7);}
+.form-input{background:var(--white);border:1px solid var(--border);color:var(--gray9);min-height:46px;padding:10px 12px;border-radius:10px;font-size:16px;outline:none;width:100%;}
+.form-input:focus{border-color:var(--accent-text);box-shadow:0 0 0 3px var(--accent-light);}
 .form-input::placeholder{color:var(--gray4);}
-.divider{height:1px;background:var(--border);margin:14px 0;}
+select.form-input{appearance:auto;}
+.hint{font-size:14px;color:var(--gray5);line-height:1.45;}
+.divider{height:1px;background:var(--border);margin:16px 0;}
+@media (max-width:480px){.form-grid{grid-template-columns:1fr;}}
 
-/* TABLES */
-.table-wrap{overflow-x:auto;border-radius:var(--radius-lg);border:1px solid var(--border);background:var(--white);}
-.data-table{width:100%;border-collapse:collapse;font-size:14px;}
-.data-table th{font-size:11px;font-weight:700;color:var(--gray5);text-transform:uppercase;letter-spacing:0.5px;padding:11px 14px;text-align:left;background:var(--gray1);border-bottom:1px solid var(--border);white-space:nowrap;}
-.data-table td{padding:12px 14px;border-bottom:1px solid var(--gray2);vertical-align:middle;}
-.data-table tr:last-child td{border-bottom:none;}
-.data-table tbody tr:hover td{background:var(--gray1);}
-.shoe-name-cell{font-weight:600;color:var(--gray9);font-size:14px;line-height:1.3;max-width:220px;}
-.shoe-sub{font-size:12px;color:var(--gray5);margin-top:2px;}
-
-/* IMAGES */
-.thumb-img{width:50px;height:50px;object-fit:cover;border-radius:var(--radius-sm);border:1px solid var(--border);cursor:pointer;display:block;}
-.thumb-ph{width:50px;height:50px;background:var(--gray2);border-radius:var(--radius-sm);border:1px dashed var(--gray4);display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;}
-
-/* BADGES */
-.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:0.3px;}
-.badge-blue{background:var(--accent-light);color:var(--accent);}
+/* ── CARDS, CHIPS, BADGES ── */
+.card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow);}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none;}
+.chips::-webkit-scrollbar{display:none;}
+.chip{flex:0 0 auto;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--white);color:var(--gray8);font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:6px;}
+.chip.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.chip .c{opacity:.8;font-weight:500;}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--gray2);color:var(--gray7);white-space:nowrap;}
+.badge-blue{background:var(--accent-light);color:var(--accent-text);}
 .badge-green{background:var(--green-light);color:var(--green);}
 .badge-red{background:var(--red-light);color:var(--red);}
-.badge-gold{background:var(--gold-light);color:var(--gold);}
-.badge-gray{background:var(--gray2);color:var(--gray6);}
 .badge-orange{background:var(--orange-light);color:var(--orange);}
-.size-badge{background:var(--gray2);color:var(--gray7);padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;}
-.profit-badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;}
-.profit-pos{background:var(--green-light);color:var(--green);}
-.profit-neg{background:var(--red-light);color:var(--red);}
+.badge-purple{background:var(--purple-light);color:var(--purple);}
 
-/* PLATFORM PRICES */
-.plat-prices{display:flex;gap:5px;flex-wrap:wrap;}
-.plat-tag{display:flex;align-items:center;gap:3px;padding:3px 7px;border-radius:20px;background:var(--gray2);font-size:11px;}
-.plat-tag.best{background:var(--green-light);}
-.plat-key{color:var(--gray5);font-size:10px;}
-.plat-val{font-weight:600;color:var(--gray8);}
-.plat-tag.best .plat-val{color:var(--green);}
+/* ── HOME ── */
+.greet{font-size:28px;font-weight:800;line-height:1.2;}
+.greet-sub{font-size:16px;color:var(--gray5);margin:2px 0 16px;}
+.value-card .k{font-size:16px;color:var(--gray6);}
+.value-card .big{font-size:40px;font-weight:800;line-height:1.15;margin:4px 0 6px;letter-spacing:-.5px;}
+.value-card .row{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:16px;}
+.value-card .foot{font-size:14px;color:var(--gray5);margin-top:8px;}
+.stat-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 4px;}
+.stat-row .tile .v{font-size:26px;}
+.needs{padding:4px 0;}
+.need{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 16px;background:none;border:0;border-bottom:1px solid var(--gray3);text-align:left;}
+.need:last-child{border-bottom:0;}
+.need .dot{width:11px;height:11px;border-radius:50%;flex-shrink:0;}
+.need .t{font-size:17px;font-weight:700;color:var(--gray9);}
+.need .s{font-size:15px;color:var(--gray5);}
+.need .chev{margin-left:auto;color:var(--gray4);font-size:22px;}
+.home-grid{display:grid;gap:16px;}
+.snap-cta{margin-top:18px;}
+.snap-cta .hint{text-align:center;margin-top:8px;}
+@media (min-width:1024px){.home-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;}.snap-cta{margin-top:0;}}
 
-/* SIGNAL */
-.sig{display:inline-flex;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;}
-.sig-sell{background:#dcfce7;color:#15803d;}
-.sig-hold{background:#fef9c3;color:#854d0e;}
-.sig-watch{background:#dbeafe;color:#1d4ed8;}
+/* ── INVENTORY ── */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px;}
+.search{position:relative;flex:1 1 280px;}
+.search input{padding-left:42px;}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:20px;height:20px;stroke:var(--gray5);fill:none;stroke-width:2;}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 12px;}
+.filters select.form-input{width:auto;min-height:42px;padding:8px 10px;font-size:15px;}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--white);}
+.seg button{min-height:42px;padding:0 14px;border:0;background:none;font-size:15px;font-weight:600;color:var(--gray6);}
+.seg button.on{background:var(--gray2);color:var(--gray9);}
+.bulkbar{position:sticky;top:64px;z-index:30;display:none;align-items:center;flex-wrap:wrap;gap:8px;background:var(--accent);color:#fff;border-radius:var(--radius);padding:8px 10px;margin-bottom:10px;box-shadow:var(--shadow-md);}
+.bulkbar.on{display:flex;}
+.bulkbar .n{font-weight:800;font-size:16px;padding:0 8px;margin-right:auto;}
+.bulkbar button{min-height:40px;padding:0 12px;border-radius:10px;border:0;background:rgba(255,255,255,.16);color:#fff;font-weight:700;font-size:15px;}
+.bulkbar button:hover{background:rgba(255,255,255,.28);}
+@media (min-width:1024px){.bulkbar{top:12px;}}
+.cards{display:flex;flex-direction:column;gap:10px;}
+.icard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;min-height:88px;}
+.icard.sel{border-color:var(--accent-text);box-shadow:0 0 0 2px var(--accent-light);}
+.icard .ck{width:26px;height:26px;flex-shrink:0;accent-color:var(--accent);}
+.thumb{width:64px;height:64px;border-radius:10px;background:var(--gray2);flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--gray5);font-weight:800;font-size:15px;}
+.thumb img{width:100%;height:100%;object-fit:cover;}
+.icard .mid{flex:1;min-width:0;}
+.icard .nm{font-size:17px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.icard .meta{font-size:15px;color:var(--gray5);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.icard .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;}
+.icard .rt{text-align:right;flex-shrink:0;}
+.icard .p{font-size:18px;font-weight:800;}
+.icard .g{font-size:15px;font-weight:700;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;}
+.gcard{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;text-align:left;padding:0;position:relative;}
+.gcard.sel{border-color:var(--accent-text);box-shadow:0 0 0 2px var(--accent-light);}
+.gcard .ph{aspect-ratio:1;background:var(--gray2);display:flex;align-items:center;justify-content:center;color:var(--gray5);font-weight:800;font-size:22px;}
+.gcard .ph img{width:100%;height:100%;object-fit:cover;}
+.gcard .b{padding:10px 12px;}
+.gcard .nm{font-size:15px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.gcard .meta{font-size:14px;color:var(--gray5);margin-top:2px;}
+.gcard .ck{position:absolute;top:8px;left:8px;width:24px;height:24px;accent-color:var(--accent);}
+.tbl-wrap{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);overflow:auto;}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;}
+.tbl th{position:sticky;top:0;background:var(--surface2);text-align:left;font-size:14px;font-weight:700;color:var(--gray6);padding:12px 12px;border-bottom:1px solid var(--border);white-space:nowrap;}
+.tbl th button{background:none;border:0;font-weight:700;color:inherit;min-height:28px;padding:0;}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--gray3);vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:0;}
+.tbl tbody tr{cursor:pointer;}
+.tbl tbody tr:hover td{background:var(--gray1);}
+.tbl tr.sel td{background:var(--accent-light);}
+.tbl tr.open td{box-shadow:inset 0 0 0 0 transparent;background:var(--gray2);}
+.tbl .thumb{width:44px;height:44px;border-radius:8px;font-size:13px;}
+.tbl .nm{font-weight:700;}
+.tbl .cw{font-size:14px;color:var(--gray5);}
+.tbl .r{text-align:right;}
+.tbl input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);}
+.inv-table{display:none;}
+@media (min-width:1024px){.inv-list.mode-list .cards{display:none;}.inv-list.mode-list .inv-table{display:block;}}
+.empty{text-align:center;padding:48px 20px;color:var(--gray5);font-size:16px;}
+.empty .e-ic{font-size:40px;margin-bottom:8px;}
+.foot-note{font-size:14px;color:var(--gray5);margin-top:12px;}
 
-/* MODALS */
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:300;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto;}
-.modal{background:var(--white);border-radius:var(--radius-lg);width:100%;max-width:580px;box-shadow:0 20px 60px rgba(0,0,0,0.2);margin:auto;}
-.modal-hdr{padding:18px 22px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
-.modal-title{font-size:16px;font-weight:700;color:var(--gray9);}
-.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--gray4);padding:2px 6px;border-radius:4px;}
+/* ── SELLING / INSIGHTS / SETTINGS ── */
+.info{background:var(--accent-light);color:var(--gray8);border-radius:var(--radius);padding:12px 14px;font-size:15px;line-height:1.5;}
+.bars{display:flex;flex-direction:column;gap:10px;}
+.bar-row{display:grid;grid-template-columns:minmax(90px,30%) 1fr auto;gap:10px;align-items:center;font-size:15px;}
+.bar-row .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bar-track{height:12px;background:var(--gray2);border-radius:6px;overflow:hidden;}
+.bar-fill{height:100%;background:var(--accent);border-radius:6px;}
+.ins-grid{display:grid;gap:16px;}
+@media (min-width:900px){.ins-grid{grid-template-columns:1fr 1fr;}}
+.set-grid{display:grid;gap:16px;max-width:900px;}
+.fee-tbl{width:100%;border-collapse:collapse;}
+.fee-tbl th{font-size:14px;color:var(--gray6);text-align:left;font-weight:700;padding:6px 6px;}
+.fee-tbl td{padding:6px;}
+.fee-tbl td:first-child{font-weight:700;white-space:nowrap;}
+.fee-tbl input{min-height:42px;padding:8px;width:100%;min-width:64px;}
+.acct-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;}
+.prof{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--white);width:100%;text-align:left;margin-bottom:8px;}
+.prof.active{border-color:var(--accent-text);background:var(--accent-light);}
+.u-av{width:34px;height:34px;border-radius:50%;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+
+/* ── MODALS ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:300;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto;}
+.modal{background:var(--white);color:var(--gray9);border-radius:var(--radius-lg);width:100%;max-width:600px;box-shadow:0 20px 60px rgba(0,0,0,.3);margin:auto;}
+.modal-hdr{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.modal-title{font-size:19px;font-weight:800;}
+.modal-close{width:44px;height:44px;background:none;border:0;font-size:22px;color:var(--gray5);border-radius:50%;}
 .modal-close:hover{background:var(--gray2);}
-.modal-body{padding:20px 22px;}
-.modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;background:var(--gray1);border-radius:0 0 var(--radius-lg) var(--radius-lg);}
+.modal-body{padding:18px 20px;}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;background:var(--surface2);border-radius:0 0 var(--radius-lg) var(--radius-lg);}
+@media (max-width:600px){.modal-overlay{padding:0;align-items:stretch;}.modal{border-radius:0;min-height:100%;margin:0;max-width:none!important;display:flex;flex-direction:column;}.modal-body{flex:1;}.modal-footer{border-radius:0;position:sticky;bottom:0;padding-bottom:calc(14px + var(--safe-b));}.modal-footer .btn{flex:1;}}
+.sale-prev{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;font-size:15px;}
+.sale-prev .kv{padding:6px 0;}
 
-/* DASHBOARD */
-.dash-grid{display:grid;grid-template-columns:1fr 360px;gap:16px;}
-.target-alert{background:#fffbeb;border:1px solid #f59e0b;border-radius:var(--radius);padding:12px 16px;margin-bottom:10px;display:flex;align-items:flex-start;gap:10px;font-size:13px;color:#78350f;}
-.target-alert-icon{font-size:18px;flex-shrink:0;}
-
-/* ALERTS */
-.alert-item{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-radius:var(--radius);margin-bottom:8px;font-size:13px;}
-.a-sell{background:#f0fdf4;border:1px solid #86efac;}
-.a-warn{background:#fffbeb;border:1px solid #fcd34d;}
-.a-info{background:#eff6ff;border:1px solid #93c5fd;}
-.alert-text{line-height:1.5;color:var(--gray7);}
-.alert-text strong{color:var(--gray9);}
-
-/* EXPAND ROW */
-.exp-row td{padding:0;background:var(--gray1);}
-.exp-content{padding:14px 20px;}
-.exp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;}
-.exp-lbl{font-size:11px;font-weight:700;color:var(--gray5);text-transform:uppercase;margin-bottom:2px;}
-.exp-val{font-size:13px;color:var(--gray8);}
-
-/* MARKET */
-.market-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
-.plat-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow);}
-.market-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--gray2);font-size:13px;}
-.market-row:last-child{border-bottom:none;}
-
-/* HISTORY */
-.chart-wrap{position:relative;height:300px;width:100%;}
-.time-btns{display:flex;gap:4px;}
-.time-btn{padding:5px 12px;font-size:12px;font-weight:600;border:1px solid var(--border);border-radius:20px;background:var(--white);color:var(--gray6);cursor:pointer;}
-.time-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
-
-/* RECS */
-.rec-card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px;display:grid;grid-template-columns:56px 1fr auto;gap:14px;align-items:start;box-shadow:var(--shadow);margin-bottom:12px;}
-.rec-card.urgent{border-color:#86efac;background:linear-gradient(135deg,#f0fdf4,#fff);}
-.score-ring{width:52px;height:52px;border-radius:50%;border:3px solid var(--gray3);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;}
-.score-ring.high{border-color:var(--green);}
-.score-ring.med{border-color:var(--gold);}
-.score-ring.low{border-color:var(--accent);}
-.score-num{font-size:17px;font-weight:800;color:var(--gray9);}
-.score-lbl{font-size:9px;color:var(--gray5);text-transform:uppercase;}
-
-/* SOLD */
-.sold-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;}
-
-/* SCAN */
-.scan-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:18px;}
-.scan-tab{padding:10px 16px;font-size:13px;font-weight:500;background:none;border:none;border-bottom:2px solid transparent;color:var(--gray5);cursor:pointer;margin-bottom:-1px;}
-.scan-tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600;}
+/* ── SCAN (kept from before, made readable) ── */
+.scan-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:16px;}
+.scan-tab{min-height:46px;padding:0 16px;font-size:16px;font-weight:600;background:none;border:0;border-bottom:3px solid transparent;color:var(--gray5);margin-bottom:-1px;}
+.scan-tab.active{color:var(--accent-text);border-bottom-color:var(--accent-text);}
 .tab-panel{display:none;}
 .tab-panel.active{display:block;}
-.drop-zone{border:2px dashed var(--gray3);background:var(--gray1);border-radius:var(--radius-lg);padding:36px 20px;text-align:center;cursor:pointer;transition:all 0.2s;position:relative;}
-.drop-zone:hover,.drop-zone.dragover{border-color:var(--accent);background:var(--accent-light);}
+.drop-zone{border:2px dashed var(--gray4);background:var(--gray1);border-radius:var(--radius-lg);padding:32px 20px;text-align:center;cursor:pointer;position:relative;}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--accent-text);background:var(--accent-light);}
 .drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
-.scan-queue{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-top:12px;}
+.scan-queue{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin-top:12px;}
 .qi{position:relative;aspect-ratio:1;background:var(--gray2);border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--border);}
 .qi img{width:100%;height:100%;object-fit:cover;}
-.qi-rm{position:absolute;top:3px;right:3px;width:18px;height:18px;background:rgba(0,0,0,0.6);border:none;color:#fff;font-size:11px;cursor:pointer;border-radius:3px;}
-.qi-st{position:absolute;bottom:0;left:0;right:0;padding:2px 4px;font-size:10px;text-align:center;font-weight:600;}
-.st-pending{background:rgba(234,179,8,0.85);color:#000;}
-.st-scanning{background:rgba(26,86,219,0.85);color:#fff;}
-.st-done{background:rgba(22,163,74,0.85);color:#fff;}
-.st-error{background:rgba(220,38,38,0.85);color:#fff;}
-.scan-bar-track{height:4px;background:var(--gray3);border-radius:2px;margin-top:10px;}
-.scan-bar-fill{height:4px;background:var(--accent);border-radius:2px;transition:width 0.4s;}
+.qi-rm{position:absolute;top:3px;right:3px;width:30px;height:30px;background:rgba(0,0,0,.65);border:0;color:#fff;font-size:14px;border-radius:6px;}
+.qi-st{position:absolute;bottom:0;left:0;right:0;padding:2px 4px;font-size:13px;text-align:center;font-weight:700;}
+.st-pending{background:rgba(234,179,8,.9);color:#000;}
+.st-scanning{background:rgba(29,78,216,.9);color:#fff;}
+.st-done{background:rgba(4,120,87,.9);color:#fff;}
+.st-error{background:rgba(180,35,24,.9);color:#fff;}
+.scan-bar-track{height:6px;background:var(--gray3);border-radius:3px;margin-top:10px;}
+.scan-bar-fill{height:6px;background:var(--accent);border-radius:3px;transition:width .4s;}
 .scan-result-card{background:var(--gray1);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;}
-.scan-fields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px;}
-.scan-field label{font-size:11px;font-weight:700;color:var(--gray5);text-transform:uppercase;display:block;margin-bottom:3px;}
-.scan-field input{width:100%;padding:6px 9px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;background:var(--white);color:var(--gray9);outline:none;font-family:var(--font);}
-.scan-field input:focus{border-color:var(--accent);}
-.scan-thumb{width:56px;height:56px;object-fit:cover;border-radius:var(--radius-sm);border:1px solid var(--border);flex-shrink:0;}
-.ai-badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--accent);background:var(--accent-light);border:1px solid #93c5fd;padding:3px 9px;border-radius:20px;font-weight:600;}
-.ai-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 1.5s infinite;}
-@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.scan-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:10px;}
+.scan-field label{font-size:14px;font-weight:700;color:var(--gray6);display:block;margin-bottom:4px;}
+.scan-field input{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:16px;background:var(--white);color:var(--gray9);outline:none;}
+.scan-field input:focus{border-color:var(--accent-text);}
+.scan-thumb{width:60px;height:60px;object-fit:cover;border-radius:8px;border:1px solid var(--border);flex-shrink:0;}
+.ai-badge{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--accent-text);background:var(--accent-light);padding:4px 10px;border-radius:20px;font-weight:700;}
+.ai-dot{width:8px;height:8px;border-radius:50%;background:var(--accent-text);animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 .api-key-box{background:var(--gray1);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:16px;}
 
-/* PHOTO CONFIRM */
-.photo-preview{width:100%;max-height:200px;object-fit:contain;border-radius:var(--radius-sm);margin-bottom:10px;border:1px solid var(--border);}
+/* ── SIGN-IN AND TEST BANNER ── */
+#env-banner{position:relative;z-index:70;}
+#signin{background:var(--bg)!important;}
+#signin>div{background:var(--white)!important;}
+#signin-title{color:var(--gray9)!important;}
+#signin-msg{color:var(--gray6)!important;}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
 
-/* EMPTY */
-.empty-state{text-align:center;padding:60px 20px;color:var(--gray5);}
-.empty-icon{font-size:48px;margin-bottom:12px;opacity:0.3;}
-.empty-text{font-size:14px;font-weight:500;}
-
-/* SCROLLBAR */
-::-webkit-scrollbar{width:5px;height:5px;}
-::-webkit-scrollbar-track{background:var(--gray2);}
-::-webkit-scrollbar-thumb{background:var(--gray4);border-radius:3px;}
-
-/* FILTER & SORT */
-.filter-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;padding:12px 14px;background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);}
-.filter-input{min-width:180px;max-width:260px;flex:1;}
-.filter-select{min-width:130px;width:auto;}
-.sortable{cursor:pointer;user-select:none;white-space:nowrap;}
-.sortable:hover{background:rgba(26,86,219,0.06);}
-.sort-icon{font-size:10px;color:var(--gray4);margin-left:2px;}
-.sort-asc{color:var(--accent);}
-.sort-desc{color:var(--accent);}
-@media(max-width:768px){.filter-bar{padding:8px;gap:6px;}.filter-input{min-width:120px;}.filter-select{min-width:100px;}}
-
-/* RESPONSIVE */
-@media(max-width:768px){
-  .nav-desktop{display:none;}
-  .hamburger{display:flex;}
-  .stats-row{grid-template-columns:1fr 1fr;}
-  .dash-grid{grid-template-columns:1fr;}
-  .market-grid{grid-template-columns:1fr;}
-  .form-grid{grid-template-columns:1fr;}
-  .main{padding:12px;}
-  .rec-card{grid-template-columns:44px 1fr;}
-  .rec-right{display:none;}
-  .stat-value{font-size:22px;}
-  .sold-summary{grid-template-columns:1fr 1fr;}
-  .scan-fields{grid-template-columns:1fr 1fr;}
-  .logo-sub{display:none;}
-}
-@media(max-width:480px){
-  .stats-row{grid-template-columns:1fr 1fr;}
-  .sold-summary{grid-template-columns:1fr;}
-  .section-header{flex-direction:column;align-items:flex-start;}
-}
-@media print{
-  .header,.hamburger,.btn,.drawer{display:none!important;}
-  .main{padding:0;}
-}
 </style>
 </head>
 <body>
@@ -315,296 +357,126 @@ body{font-family:var(--font);background:var(--gray1);color:var(--gray9);min-heig
     <div id="signin-btns" style="display:flex;flex-direction:column;gap:10px;"></div>
   </div>
 </div>
-<div class="app">
-<!-- HEADER -->
-<div class="header">
-  <div style="display:flex;align-items:center;gap:10px;">
-    <button class="hamburger" onclick="toggleDrawer()"><span></span><span></span><span></span></button>
-    <div class="logo-wrap">
-      <div class="logo-icon">SV</div>
-      <div><div class="logo-text">SoleVault</div><div class="logo-sub">Resale Intelligence</div></div>
-    </div>
+<div class="app" id="app">
+<!-- NAVIGATION: bottom tabs on a phone, side rail when the phone is sideways, sidebar on a PC -->
+<nav class="nav" id="nav" aria-label="Main">
+  <div class="nav-brand"><div class="logo-icon">SV</div><span>SoleVault</span></div>
+  <button class="nav-item active" data-v="home" onclick="nav('home')"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg><span>Home</span></button>
+  <button class="nav-item" data-v="inventory" onclick="nav('inventory')"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>Inventory</span><b class="nav-count" id="nc-inv"></b></button>
+  <button class="nav-item nav-snap" onclick="openScanModal()" aria-label="Snap to add"><span class="snap-ic"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="lbl-ph">Snap</span><span class="lbl-pc">Add items</span></button>
+  <button class="nav-item" data-v="selling" onclick="nav('selling')"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><span>Selling</span><b class="nav-count" id="nc-sold"></b></button>
+  <button class="nav-item" data-v="insights" onclick="nav('insights')"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/></svg><span>Insights</span></button>
+  <div class="nav-spacer"></div>
+  <button class="nav-item nav-settings" data-v="settings" onclick="nav('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M2.5 12h3M18.5 12h3M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Settings</span></button>
+  <div class="nav-foot">
+    <button type="button" id="fb-status" class="sync-pill" onclick="nav('settings')" title="Account and sync"><span id="fb-dot" class="dot"></span><span id="fb-text">connecting…</span></button>
+    <div id="nav-acct" style="overflow-wrap:anywhere;"></div>
+    <div id="sv-ver" style="font-size:13px;"></div>
   </div>
-  <div class="nav-desktop" id="nav-desktop">
-    <button class="nav-btn active" onclick="nav('dashboard')">📊 Dashboard</button>
-    <button class="nav-btn" onclick="nav('inventory')">👟 Inventory</button>
-    <button class="nav-btn" onclick="nav('sold')">💰 Sold</button>
-    <button class="nav-btn" onclick="nav('market')">📈 Market</button>
-    <button class="nav-btn" onclick="nav('history')">📉 History</button>
-    <button class="nav-btn" onclick="nav('recs')">⭐ Recs</button>
-    <button class="nav-btn" onclick="nav('reports')">📋 Reports</button>
-  </div>
-  <div class="header-right">
-    <div class="hdr-date" id="clock-date"></div>
-    <button class="btn btn-ghost btn-sm" onclick="openModal('sync-modal')" title="Export/Import data between devices" style="font-size:12px;display:none;">📤 Sync</button>
-    <div id="fb-status" style="font-size:11px;color:var(--gray5);display:flex;align-items:center;gap:4px;"><span id="fb-dot" style="width:7px;height:7px;border-radius:50%;background:var(--gray4);display:inline-block;"></span><span id="fb-text">connecting…</span><span id="sv-ver" style="color:var(--gray6);">· Dec 6 version</span></div>
-    <div class="hdr-user" onclick="toggleDrawer()">
-      <div class="u-av" id="hdr-av">?</div>
-      <div class="u-nm" id="hdr-nm">Select User</div>
-    </div>
-  </div>
-</div>
+</nav>
 
-<!-- DRAWER -->
-<div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
-<div class="drawer" id="drawer">
-  <div class="drawer-hdr">
-    <div style="display:flex;align-items:center;gap:8px;"><div class="logo-icon" style="width:30px;height:30px;font-size:11px;">SV</div><span style="font-weight:700;font-size:15px;">SoleVault</span></div>
-    <button class="drawer-close" onclick="closeDrawer()">✕</button>
+<main class="main" id="main">
+  <!-- Phone-only top bar -->
+  <div class="topbar">
+    <div class="topbar-title" id="topbar-title">Home</div>
+    <button type="button" class="sync-pill" id="tb-sync" onclick="nav('settings')" title="Account and sync"><span class="dot" id="tb-dot"></span><span id="tb-text"></span></button>
+    <button class="icon-btn" onclick="nav('settings')" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M2.5 12h3M18.5 12h3M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
   </div>
-  <div class="user-area" id="drawer-users"></div>
-  <div class="drawer-section">Navigation</div>
-  <button class="drawer-btn active" onclick="nav('dashboard');closeDrawer()"><span class="d-icon">📊</span>Dashboard</button>
-  <button class="drawer-btn" onclick="nav('inventory');closeDrawer()"><span class="d-icon">👟</span>Inventory</button>
-  <button class="drawer-btn" onclick="nav('sold');closeDrawer()"><span class="d-icon">💰</span>Sold</button>
-  <button class="drawer-btn" onclick="nav('market');closeDrawer()"><span class="d-icon">📈</span>Market</button>
-  <button class="drawer-btn" onclick="nav('history');closeDrawer()"><span class="d-icon">📉</span>History</button>
-  <button class="drawer-btn" onclick="nav('recs');closeDrawer()"><span class="d-icon">⭐</span>Recommendations</button>
-  <button class="drawer-btn" onclick="nav('reports');closeDrawer()"><span class="d-icon">📋</span>Reports</button>
-  <div class="drawer-section">Account</div>
-  <div id="acct-email" style="padding:4px 24px 8px;font-size:13px;line-height:1.4;color:var(--gray6);word-break:break-all;">Not signed in</div>
-  <button class="drawer-btn" onclick="closeDrawer();openBackups()"><span class="d-icon">🗂</span>Backups &amp; data</button>
-  <button class="drawer-btn" id="acct-rules" onclick="closeDrawer();openRules()" style="display:none;"><span class="d-icon">🔒</span>Lock the database</button>
-  <button class="drawer-btn" id="acct-retry" onclick="closeDrawer();retryCloud()" style="display:none;"><span class="d-icon">🔄</span>Try syncing again</button>
-  <button class="drawer-btn" id="acct-signin" onclick="closeDrawer();signIn()" style="display:none;"><span class="d-icon">🔑</span>Sign in with Google</button>
-  <button class="drawer-btn" id="acct-signout" onclick="signOut()" style="display:none;"><span class="d-icon">↩</span>Sign out</button>
-</div>
 
-<!-- MAIN -->
-<div class="main">
-
-<!-- DASHBOARD -->
-<div class="view active" id="view-dashboard">
-  <div id="target-alerts"></div>
-  <div class="stats-row">
-    <div class="stat-card"><div class="stat-label">Total Pairs</div><div class="stat-value" id="stat-pairs">0</div><div class="stat-sub">in inventory</div></div>
-    <div class="stat-card"><div class="stat-label">Portfolio Value</div><div class="stat-value" id="stat-value">$0</div><div class="stat-sub">best net after fees</div></div>
-    <div class="stat-card"><div class="stat-label">Potential Profit</div><div class="stat-value stat-up" id="stat-profit">$0</div><div class="stat-sub">vs. cost incl. tax</div></div>
-    <div class="stat-card"><div class="stat-label">Best Platform</div><div class="stat-value" id="stat-platform" style="font-size:19px;">—</div><div class="stat-sub">avg. highest returns</div></div>
-  </div>
-  <div class="dash-grid">
-    <div class="card card-body">
-      <div class="panel-title"><span>🔥 Top Sell Opportunities</span><span style="font-size:12px;color:var(--gray5);">by profit %</span></div>
-      <div id="dash-opps"></div>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:14px;">
-      <div class="card card-body">
-        <div class="panel-title"><span>🔔 Market Alerts</span><span id="alert-count" style="color:var(--red);font-size:12px;"></span></div>
-        <div id="dash-alerts"></div>
+  <!-- HOME -->
+  <section class="view active" id="view-home">
+    <div class="greet" id="greet">Hello</div>
+    <div class="greet-sub" id="greet-sub"></div>
+    <div class="home-grid">
+      <div>
+        <div class="card value-card" id="value-card"></div>
+        <div class="stat-row" id="home-stats"></div>
+        <div class="sect-title">Needs you</div>
+        <div class="card needs" id="needs" style="padding:0 2px;"></div>
       </div>
-      <div class="card card-body">
-        <div class="panel-title"><span>🎯 Price Targets</span><button class="btn btn-ghost btn-sm" onclick="openModal('target-modal');populateTargetShoes()">+ Set Target</button></div>
-        <div id="dash-targets"></div>
+      <div class="snap-cta">
+        <button class="btn btn-primary btn-big" onclick="openScanModal()"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Snap to add</button>
+        <div class="hint">Photo of the box label or tongue tag</div>
+        <div style="text-align:center;margin-top:4px;"><button class="link-btn" onclick="openAddModal()">Or add a pair by typing</button></div>
+        <div class="card" id="home-recent" style="margin-top:16px;"></div>
       </div>
     </div>
-  </div>
-</div>
+  </section>
 
-<!-- INVENTORY -->
-<div class="view" id="view-inventory">
-  <div class="section-header">
-    <div class="section-title">👟 My Inventory</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <button class="btn btn-scan" onclick="openScanModal()">📷 Scan Box Photo</button>
-      <button class="btn btn-primary" onclick="openAddModal()">+ Add Manually</button>
-      <button class="btn btn-ghost" id="import-csv-btn" onclick="pickCSV()" title="Add pairs from a CSV file">📥 Import CSV</button>
-      <input type="file" id="csv-file" accept=".csv,text/csv" style="display:none;" onchange="importCSVFile(this)" />
+  <!-- INVENTORY -->
+  <section class="view" id="view-inventory">
+    <div class="page-head"><h1>Inventory</h1><span class="sub" id="inv-sub"></span></div>
+    <div class="toolbar">
+      <label class="search"><span class="sr">Search</span><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="form-input" id="inv-q" type="search" placeholder="Search name, style code, size or color" oninput="invState.q=this.value;renderInv()" /></label>
+      <button class="btn btn-ghost btn-sm" id="sel-toggle" onclick="toggleSelectMode()">Select</button>
+      <button class="btn btn-ghost btn-sm" onclick="exportCSV('inventory')">Export CSV</button>
+      <button class="btn btn-primary btn-sm" onclick="openAddModal()">Add by typing</button>
     </div>
-  </div>
-  <!-- Filter bar -->
-  <div class="filter-bar" id="inv-filter-bar">
-    <div class="filter-group">
-      <input class="form-input filter-input" id="inv-search" placeholder="🔍 Search shoes…" oninput="renderInv()" />
-    </div>
-    <div class="filter-group">
-      <select class="form-input filter-select" id="inv-filter-brand" onchange="renderInv()">
-        <option value="">All Brands</option>
-        <option>Nike</option><option>Jordan</option><option>Adidas</option>
-        <option>New Balance</option><option>Yeezy</option><option>Other</option>
+    <div class="chips" id="inv-chips"></div>
+    <div class="filters">
+      <select class="form-input" id="inv-show" onchange="invState.show=this.value;renderInv()" aria-label="Show">
+        <option value="">All pairs</option><option value="nocost">No cost yet</option><option value="noprice">No market price</option><option value="nophoto">No photo</option><option value="nosku">No style code</option><option value="old">Held over a year</option>
       </select>
-    </div>
-    <div class="filter-group">
-      <select class="form-input filter-select" id="inv-filter-cond" onchange="renderInv()">
-        <option value="">All Conditions</option>
-        <option value="DS">DS</option><option value="VNDS">VNDS</option>
-        <option value="9/10">9/10</option><option value="8/10">8/10</option><option value="7/10">7/10</option>
+      <select class="form-input" id="inv-size" onchange="invState.size=this.value;renderInv()" aria-label="Size"></select>
+      <select class="form-input" id="inv-sort" onchange="invState.sort=this.value;renderInv()" aria-label="Sort">
+        <option value="new">Newest added</option><option value="name">Name A to Z</option><option value="size">Size</option><option value="cost">Cost, highest first</option><option value="gain">Gain, biggest first</option><option value="held">Held longest</option>
       </select>
+      <div class="seg" role="group" aria-label="Show as"><button id="mode-list" class="on" onclick="setInvMode('list')">List</button><button id="mode-grid" onclick="setInvMode('grid')">Grid</button></div>
     </div>
-    <div class="filter-group">
-      <select class="form-input filter-select" id="inv-filter-sig" onchange="renderInv()">
-        <option value="">All Signals</option>
-        <option value="SELL NOW">Sell Now</option><option value="SELL">Sell</option>
-        <option value="WATCH">Watch</option><option value="HOLD">Hold</option>
-      </select>
+    <div class="bulkbar" id="bulkbar">
+      <span class="n" id="bulk-n">0 selected</span>
+      <button onclick="selectAllShown()">Select all shown</button>
+      <button onclick="bulkCondition()">Condition</button>
+      <button onclick="exportCSV('selected')">Export</button>
+      <button onclick="bulkDelete()">Delete</button>
+      <button onclick="clearSel()" aria-label="Clear selection">✕</button>
     </div>
-    <button class="btn btn-ghost btn-sm" onclick="clearInvFilters()" style="white-space:nowrap;">✕ Clear</button>
-    <div id="inv-result-count" style="font-size:12px;color:var(--gray5);align-self:center;white-space:nowrap;"></div>
-  </div>
-  <div id="inv-empty" class="empty-state" style="display:none;"><div class="empty-icon">👟</div><div class="empty-text">No inventory yet — scan a box photo or add manually</div></div>
-  <div id="inv-no-results" class="empty-state" style="display:none;"><div class="empty-icon">🔍</div><div class="empty-text">No shoes match your filters</div></div>
-  <div class="table-wrap" id="inv-wrap">
-    <table class="data-table">
-      <thead><tr>
-        <th>Photo</th>
-        <th class="sortable" onclick="sortInv('name')">Shoe <span class="sort-icon" id="si-name">↕</span></th>
-        <th class="sortable" onclick="sortInv('size')">Size <span class="sort-icon" id="si-size">↕</span></th>
-        <th class="sortable" onclick="sortInv('cost')">Cost w/Tax <span class="sort-icon" id="si-cost">↕</span></th>
-        <th class="sortable" onclick="sortInv('cond')">Condition <span class="sort-icon" id="si-cond">↕</span></th>
-        <th>Market Prices</th>
-        <th class="sortable" onclick="sortInv('profit')">Best Profit <span class="sort-icon" id="si-profit">↕</span></th>
-        <th class="sortable" onclick="sortInv('pct')">Return % <span class="sort-icon" id="si-pct">↕</span></th>
-        <th class="sortable" onclick="sortInv('held')">Days Held <span class="sort-icon" id="si-held">↕</span></th>
-        <th class="sortable" onclick="sortInv('signal')">Signal <span class="sort-icon" id="si-signal">↕</span></th>
-        <th>Actions</th>
-      </tr></thead>
-      <tbody id="inv-tbody"></tbody>
-    </table>
-  </div>
-</div>
+    <div class="inv-list mode-list" id="inv-list">
+      <div class="cards" id="inv-cards"></div>
+      <div class="inv-table tbl-wrap"><table class="tbl"><thead><tr>
+        <th style="width:44px;"><input type="checkbox" id="ck-all" aria-label="Select all shown" onclick="event.stopPropagation();this.checked?selectAllShown():clearSel()"></th>
+        <th style="width:56px;"></th>
+        <th><button onclick="setSort('name')">Item</button></th>
+        <th><button onclick="setSort('size')">Size</button></th>
+        <th>Style code</th><th>Condition</th>
+        <th class="r"><button onclick="setSort('cost')">Cost</button></th>
+        <th class="r">Market</th>
+        <th class="r"><button onclick="setSort('gain')">Gain</button></th>
+        <th class="r"><button onclick="setSort('held')">Held</button></th>
+      </tr></thead><tbody id="inv-tbody"></tbody></table></div>
+      <div class="inv-grid grid" id="inv-grid" style="display:none;"></div>
+    </div>
+    <div class="empty" id="inv-empty" style="display:none;"></div>
+    <div class="foot-note" id="inv-foot"></div>
+  </section>
 
-<!-- SOLD -->
-<div class="view" id="view-sold">
-  <div class="section-header"><div class="section-title">💰 Sold Inventory</div></div>
-  <div class="sold-summary">
-    <div class="stat-card"><div class="stat-label">Total Sold</div><div class="stat-value" id="sold-count">0</div><div class="stat-sub">pairs</div></div>
-    <div class="stat-card"><div class="stat-label">Total Revenue</div><div class="stat-value" id="sold-rev">$0</div><div class="stat-sub">gross</div></div>
-    <div class="stat-card"><div class="stat-label">Realized Profit</div><div class="stat-value stat-up" id="sold-profit">$0</div><div class="stat-sub">after fees &amp; cost</div></div>
-  </div>
-  <div id="sold-empty" class="empty-state" style="display:none;"><div class="empty-icon">💰</div><div class="empty-text">No sold shoes yet — mark shoes as sold from Inventory</div></div>
-  <div class="table-wrap" id="sold-wrap">
-    <table class="data-table">
-      <thead><tr><th>Shoe</th><th>Size</th><th>Total Cost</th><th>Sale Price</th><th>Platform</th><th>Sale Date</th><th>Net Profit</th><th>Return %</th></tr></thead>
-      <tbody id="sold-tbody"></tbody>
-    </table>
-  </div>
-</div>
+  <!-- SELLING -->
+  <section class="view" id="view-selling">
+    <div class="page-head"><h1>Selling</h1><span class="sub" id="sell-sub"></span></div>
+    <div class="stat-row" id="sell-stats"></div>
+    <div class="info" style="margin:12px 0;">Tap a pair in Inventory and press <b>Mark sold</b> to record a sale. Fees fill in from Settings, and you can add what shipping cost you.</div>
+    <div class="toolbar" style="justify-content:flex-end;"><button class="btn btn-ghost btn-sm" onclick="exportCSV('sold')">Export sales for taxes</button></div>
+    <div class="cards" id="sold-cards"></div>
+    <div class="empty" id="sold-empty" style="display:none;"><div class="e-ic">🏷️</div>No sales recorded yet.</div>
+  </section>
 
-<!-- MARKET -->
-<div class="view" id="view-market">
-  <div class="section-header"><div class="section-title">📈 Platform Comparison</div><span style="font-size:13px;color:var(--gray5);">Profits calculated after platform fees</span></div>
-  <div class="market-grid" id="market-grid"></div>
-  <div class="card card-body">
-    <div class="panel-title">Platform Fee Structure</div>
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead><tr><th>Platform</th><th>Seller Fee</th><th>Processing</th><th>Total</th><th>Avg. Time</th><th>Best For</th></tr></thead>
-        <tbody>
-          <tr><td><strong>StockX</strong></td><td>9.5%</td><td>3%</td><td>~12.5%</td><td><span class="badge badge-blue">1–3 days</span></td><td>High-heat drops, Jordan 1s</td></tr>
-          <tr><td><strong>GOAT</strong></td><td>9.5%</td><td>2.9%</td><td>~12.4%</td><td><span class="badge badge-blue">2–5 days</span></td><td>Vintage, rare colorways</td></tr>
-          <tr><td><strong>Flight Club</strong></td><td>20%</td><td>3%</td><td>~23%</td><td><span class="badge badge-gray">7–14 days</span></td><td>High-value, authenticated</td></tr>
-          <tr><td><strong>eBay</strong></td><td>13.25%</td><td>2.7%</td><td>~15.9%</td><td><span class="badge badge-blue">1–7 days</span></td><td>Volume selling, variety</td></tr>
-          <tr><td><strong>Local / Cash</strong></td><td>0%</td><td>0%</td><td>0%</td><td><span class="badge badge-green">Same day</span></td><td>Fast cash, no fees</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>
+  <!-- INSIGHTS -->
+  <section class="view" id="view-insights">
+    <div class="page-head"><h1>Insights</h1><span class="sub">From what you paid and what you sold for</span></div>
+    <div id="ins-body"></div>
+  </section>
 
-<!-- HISTORY -->
-<div class="view" id="view-history">
-  <div class="section-header">
-    <div class="section-title">📉 Price History</div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-      <select class="form-input" style="width:auto;min-width:220px;" id="history-select" onchange="updateHistoryChart()"><option value="">Select a shoe…</option></select>
-      <div class="time-btns">
-        <button class="time-btn active" onclick="setRange(30,this)">30D</button>
-        <button class="time-btn" onclick="setRange(60,this)">60D</button>
-        <button class="time-btn" onclick="setRange(90,this)">90D</button>
-      </div>
-    </div>
-  </div>
-  <div class="card card-body">
-    <div style="display:flex;gap:16px;margin-bottom:14px;font-size:12px;flex-wrap:wrap;">
-      <span style="display:flex;align-items:center;gap:6px;color:var(--gray6);"><span style="width:20px;height:2px;background:#00b894;display:inline-block;border-radius:1px;"></span>StockX</span>
-      <span style="display:flex;align-items:center;gap:6px;color:var(--gray6);"><span style="width:20px;height:2px;background:#4c8fc9;display:inline-block;border-radius:1px;"></span>GOAT</span>
-      <span style="display:flex;align-items:center;gap:6px;color:var(--gray6);"><span style="width:20px;height:2px;background:#b8860b;display:inline-block;border-radius:1px;"></span>Flight Club</span>
-      <span style="display:flex;align-items:center;gap:6px;color:var(--gray6);"><span style="width:20px;height:2px;background:#9b59b6;display:inline-block;border-radius:1px;"></span>eBay</span>
-    </div>
-    <div class="chart-wrap"><canvas id="historyChart"></canvas></div>
-  </div>
-  <div id="history-stats" style="display:none;margin-top:16px;">
-    <div class="stats-row">
-      <div class="stat-card"><div class="stat-label">All Time High</div><div class="stat-value" id="hs-ath">—</div></div>
-      <div class="stat-card"><div class="stat-label">Period Change</div><div class="stat-value" id="hs-chg">—</div></div>
-      <div class="stat-card"><div class="stat-label">Best Platform</div><div class="stat-value" id="hs-best" style="font-size:17px;">—</div></div>
-      <div class="stat-card"><div class="stat-label">Trend</div><div class="stat-value" id="hs-trend" style="font-size:17px;">—</div></div>
-    </div>
-  </div>
-</div>
+  <!-- SETTINGS -->
+  <section class="view" id="view-settings">
+    <div class="page-head"><h1>Settings</h1></div>
+    <div class="set-grid" id="set-body"></div>
+  </section>
+</main>
 
-<!-- RECS -->
-<div class="view" id="view-recs">
-  <div class="section-header"><div class="section-title">⭐ Sell Recommendations</div><button class="btn btn-ghost" onclick="refreshRecs()">↻ Refresh</button></div>
-  <div id="recs-loading" style="display:none;color:var(--gray5);font-size:14px;padding:20px 0;">Analyzing market conditions…</div>
-  <div id="recs-container"></div>
-  <div id="recs-empty" class="empty-state" style="display:none;"><div class="empty-icon">⭐</div><div class="empty-text">Add inventory to get recommendations</div></div>
-</div>
-
-<!-- REPORTS -->
-<div class="view" id="view-reports">
-  <div class="section-header"><div class="section-title">📋 Reports</div></div>
-  <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;">
-    <button class="btn btn-primary" onclick="exportCSV('inventory')">⬇ Export Inventory CSV</button>
-    <button class="btn btn-success" onclick="exportCSV('sold')">⬇ Export Sold CSV</button>
-    <button class="btn btn-ghost" onclick="window.print()">🖨 Print</button>
-  </div>
-  <div style="margin-bottom:28px;">
-    <div style="font-size:16px;font-weight:700;margin-bottom:10px;">Inventory / Value Report</div>
-    <div class="filter-bar" style="margin-bottom:10px;">
-      <input class="form-input filter-input" id="rep-inv-search" placeholder="🔍 Search…" oninput="renderReports()" />
-      <select class="form-input filter-select" id="rep-inv-brand" onchange="renderReports()"><option value="">All Brands</option><option>Nike</option><option>Jordan</option><option>Adidas</option><option>New Balance</option><option>Yeezy</option><option>Other</option></select>
-      <select class="form-input filter-select" id="rep-inv-cond" onchange="renderReports()"><option value="">All Conditions</option><option value="DS">DS</option><option value="VNDS">VNDS</option><option value="9/10">9/10</option><option value="8/10">8/10</option><option value="7/10">7/10</option></select>
-      <button class="btn btn-ghost btn-sm" onclick="clearRepFilters('inv')">✕ Clear</button>
-      <div id="rep-inv-count" style="font-size:12px;color:var(--gray5);align-self:center;"></div>
-    </div>
-    <div class="table-wrap"><table class="data-table">
-      <thead><tr>
-        <th class="sortable" onclick="sortRep('inv','name')">Shoe <span class="sort-icon" id="rsi-name">↕</span></th>
-        <th class="sortable" onclick="sortRep('inv','brand')">Brand <span class="sort-icon" id="rsi-brand">↕</span></th>
-        <th class="sortable" onclick="sortRep('inv','size')">Size <span class="sort-icon" id="rsi-size">↕</span></th>
-        <th class="sortable" onclick="sortRep('inv','cond')">Condition <span class="sort-icon" id="rsi-cond">↕</span></th>
-        <th class="sortable" onclick="sortRep('inv','pDate')">Purchase Date <span class="sort-icon" id="rsi-pDate">↕</span></th>
-        <th class="sortable" onclick="sortRep('inv','retail')">Retail <span class="sort-icon" id="rsi-retail">↕</span></th>
-        <th>Tax</th>
-        <th class="sortable" onclick="sortRep('inv','cost')">Total Cost <span class="sort-icon" id="rsi-cost">↕</span></th>
-        <th class="sortable" onclick="sortRep('inv','stockx')">StockX <span class="sort-icon" id="rsi-stockx">↕</span></th>
-        <th class="sortable" onclick="sortRep('inv','goat')">GOAT <span class="sort-icon" id="rsi-goat">↕</span></th>
-        <th class="sortable" onclick="sortRep('inv','fc')">Flight Club <span class="sort-icon" id="rsi-fc">↕</span></th>
-        <th class="sortable" onclick="sortRep('inv','ebay')">eBay <span class="sort-icon" id="rsi-ebay">↕</span></th>
-        <th class="sortable" onclick="sortRep('inv','profit')">Best Net Profit <span class="sort-icon" id="rsi-profit">↕</span></th>
-      </tr></thead>
-      <tbody id="rep-inv"></tbody>
-    </table></div>
-  </div>
-  <div>
-    <div style="font-size:16px;font-weight:700;margin-bottom:10px;">Sold Report</div>
-    <div class="filter-bar" style="margin-bottom:10px;">
-      <input class="form-input filter-input" id="rep-sold-search" placeholder="🔍 Search…" oninput="renderReports()" />
-      <select class="form-input filter-select" id="rep-sold-plat" onchange="renderReports()"><option value="">All Platforms</option><option value="stockx">StockX</option><option value="goat">GOAT</option><option value="flightclub">Flight Club</option><option value="ebay">eBay</option><option value="local">Local</option></select>
-      <button class="btn btn-ghost btn-sm" onclick="clearRepFilters('sold')">✕ Clear</button>
-      <div id="rep-sold-count" style="font-size:12px;color:var(--gray5);align-self:center;"></div>
-    </div>
-    <div class="table-wrap"><table class="data-table">
-      <thead><tr>
-        <th class="sortable" onclick="sortRep('sold','name')">Shoe <span class="sort-icon" id="rss-name">↕</span></th>
-        <th class="sortable" onclick="sortRep('sold','brand')">Brand <span class="sort-icon" id="rss-brand">↕</span></th>
-        <th class="sortable" onclick="sortRep('sold','size')">Size <span class="sort-icon" id="rss-size">↕</span></th>
-        <th class="sortable" onclick="sortRep('sold','cond')">Condition <span class="sort-icon" id="rss-cond">↕</span></th>
-        <th class="sortable" onclick="sortRep('sold','pDate')">Purchase Date <span class="sort-icon" id="rss-pDate">↕</span></th>
-        <th class="sortable" onclick="sortRep('sold','cost')">Total Cost <span class="sort-icon" id="rss-cost">↕</span></th>
-        <th class="sortable" onclick="sortRep('sold','saleDate')">Sale Date <span class="sort-icon" id="rss-saleDate">↕</span></th>
-        <th class="sortable" onclick="sortRep('sold','salePlat')">Platform <span class="sort-icon" id="rss-salePlat">↕</span></th>
-        <th class="sortable" onclick="sortRep('sold','salePrice')">Sale Price <span class="sort-icon" id="rss-salePrice">↕</span></th>
-        <th class="sortable" onclick="sortRep('sold','profit')">Net Profit <span class="sort-icon" id="rss-profit">↕</span></th>
-        <th class="sortable" onclick="sortRep('sold','pct')">Return % <span class="sort-icon" id="rss-pct">↕</span></th>
-      </tr></thead>
-      <tbody id="rep-sold"></tbody>
-    </table></div>
-  </div>
-</div>
-
-</div><!-- /main -->
+<!-- ITEM DETAILS: a panel on the right on a PC or a sideways phone, full screen on an upright phone -->
+<aside class="detail" id="detail" aria-label="Pair details"></aside>
 </div><!-- /app -->
+
 <!-- ADD USER MODAL -->
 <div class="modal-overlay" id="user-modal" style="display:none;">
   <div class="modal" style="max-width:360px;">
@@ -628,53 +500,36 @@ body{font-family:var(--font);background:var(--gray1);color:var(--gray9);min-heig
 
 <!-- SELL MODAL -->
 <div class="modal-overlay" id="sell-modal" style="display:none;">
-  <div class="modal" style="max-width:400px;">
-    <div class="modal-hdr"><div class="modal-title">Mark as Sold</div><button class="modal-close" onclick="closeModal('sell-modal')">✕</button></div>
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-hdr"><div class="modal-title">Mark as sold</div><button class="modal-close" onclick="closeModal('sell-modal')" aria-label="Close">✕</button></div>
     <div class="modal-body">
       <input type="hidden" id="sell-id" />
+      <div id="sell-name" style="font-weight:700;font-size:17px;margin-bottom:14px;"></div>
       <div class="form-grid">
-        <div class="form-group"><label class="form-label">Sale Price ($)</label><input class="form-input" id="sell-price" type="number" placeholder="0" /></div>
-        <div class="form-group"><label class="form-label">Platform</label>
-          <select class="form-input" id="sell-plat">
-            <option value="stockx">StockX (12.5%)</option>
-            <option value="goat">GOAT (12.4%)</option>
-            <option value="flightclub">Flight Club (23%)</option>
-            <option value="ebay">eBay (15.9%)</option>
-            <option value="local">Local / Cash (0%)</option>
+        <div class="form-group"><label class="form-label" for="sell-price">Sale price ($)</label><input class="form-input num" id="sell-price" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" oninput="sellPreview()" /></div>
+        <div class="form-group"><label class="form-label" for="sell-plat">Sold on</label>
+          <select class="form-input" id="sell-plat" onchange="sellPreview()">
+            <option value="stockx">StockX</option><option value="goat">GOAT</option><option value="ebay">eBay</option><option value="flightclub">Flight Club</option><option value="local">Local / cash</option>
           </select>
         </div>
-        <div class="form-group full"><label class="form-label">Sale Date</label><input class="form-input" id="sell-date" type="date" /></div>
+        <div class="form-group"><label class="form-label" for="sell-fees">Fees ($)</label><input class="form-input num" id="sell-fees" type="number" inputmode="decimal" min="0" step="0.01" placeholder="auto" oninput="sellPreview()" /></div>
+        <div class="form-group"><label class="form-label" for="sell-ship">Shipping you paid ($)</label><input class="form-input num" id="sell-ship" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" oninput="sellPreview()" /></div>
+        <div class="form-group full"><label class="form-label" for="sell-date">Sale date</label><input class="form-input" id="sell-date" type="date" /></div>
       </div>
+      <p class="hint" style="margin-top:8px;">Fees fill in from Settings. Type the real amount from your payout if it's different.</p>
+      <div class="sale-prev" id="sell-prev"></div>
     </div>
-    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('sell-modal')">Cancel</button><button class="btn btn-success" onclick="confirmSell()">✓ Confirm Sale</button></div>
-  </div>
-</div>
-
-<!-- TARGET MODAL -->
-<div class="modal-overlay" id="target-modal" style="display:none;">
-  <div class="modal" style="max-width:420px;">
-    <div class="modal-hdr"><div class="modal-title">🎯 Set Price / Return Target</div><button class="modal-close" onclick="closeModal('target-modal')">✕</button></div>
-    <div class="modal-body">
-      <div class="form-group" style="margin-bottom:14px;"><label class="form-label">Shoe</label><select class="form-input" id="tgt-shoe"></select></div>
-      <div class="form-group" style="margin-bottom:14px;"><label class="form-label">Target Type</label>
-        <select class="form-input" id="tgt-type" onchange="updateTgtLabel()">
-          <option value="price">Dollar Price Target</option>
-          <option value="pct">Return % Target</option>
-        </select>
-      </div>
-      <div class="form-group"><label class="form-label" id="tgt-lbl">Target Price ($)</label><input class="form-input" id="tgt-val" type="number" placeholder="0" /></div>
-    </div>
-    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('target-modal')">Cancel</button><button class="btn btn-primary" onclick="saveTarget()">Save Target</button></div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('sell-modal')">Cancel</button><button class="btn btn-success" onclick="confirmSell()">Save sale</button></div>
   </div>
 </div>
 
 <!-- CONDITION MODAL -->
 <div class="modal-overlay" id="cond-modal" style="display:none;">
   <div class="modal" style="max-width:360px;">
-    <div class="modal-hdr"><div class="modal-title">Update Condition</div><button class="modal-close" onclick="closeModal('cond-modal')">✕</button></div>
+    <div class="modal-hdr"><div class="modal-title" id="cond-title">Condition</div><button class="modal-close" onclick="closeModal('cond-modal')">✕</button></div>
     <div class="modal-body">
       <input type="hidden" id="cond-id" />
-      <p style="font-size:13px;color:var(--gray6);margin-bottom:14px;">Changing condition adjusts market price estimates.</p>
+      <p style="font-size:13px;color:var(--gray6);margin-bottom:14px;">Prices you enter are adjusted for condition (a worn pair counts for less).</p>
       <div class="form-group"><label class="form-label">Condition</label>
         <select class="form-input" id="cond-val">
           <option value="DS">Deadstock (DS) — 100%</option>
@@ -726,33 +581,33 @@ body{font-family:var(--font);background:var(--gray1);color:var(--gray9);min-heig
 <!-- ADD MANUALLY MODAL -->
 <div class="modal-overlay" id="add-modal" style="display:none;">
   <div class="modal">
-    <div class="modal-hdr"><div class="modal-title">Add Pair Manually</div><button class="modal-close" onclick="closeModal('add-modal')">✕</button></div>
+    <div class="modal-hdr"><div class="modal-title">Add a pair by typing</div><button class="modal-close" onclick="closeModal('add-modal')">✕</button></div>
     <div class="modal-body">
       <div class="form-grid">
-        <div class="form-group full"><label class="form-label">Shoe Name *</label><input class="form-input" id="f-name" placeholder="Air Jordan 1 Retro High OG 'Chicago'" /></div>
+        <div class="form-group full"><label class="form-label">Name *</label><input class="form-input" id="f-name" placeholder="Air Jordan 1 Retro High OG 'Chicago'" /></div>
         <div class="form-group"><label class="form-label">Brand</label><select class="form-input" id="f-brand"><option>Nike</option><option>Jordan</option><option>Adidas</option><option>New Balance</option><option>Yeezy</option><option>Puma</option><option>Reebok</option><option>Converse</option><option>Vans</option><option>Other</option></select></div>
-        <div class="form-group"><label class="form-label">SKU</label><input class="form-input" id="f-sku" placeholder="555088-101" /></div>
+        <div class="form-group"><label class="form-label">Style code</label><input class="form-input" id="f-sku" placeholder="555088-101" /></div>
         <div class="form-group"><label class="form-label">Colorway</label><input class="form-input" id="f-colorway" placeholder="White/Black-Red" /></div>
         <div class="form-group"><label class="form-label">Size (US) *</label><input class="form-input" id="f-size" type="number" step="0.5" placeholder="10" /></div>
         <div class="form-group"><label class="form-label">Condition</label><select class="form-input" id="f-condition"><option value="DS">Deadstock (DS)</option><option value="VNDS">Very Near DS</option><option value="9/10">9/10</option><option value="8/10">8/10</option><option value="7/10">7/10</option></select></div>
-        <div class="form-group"><label class="form-label">Retail Price ($) *</label><input class="form-input" id="f-paid" type="number" placeholder="150" oninput="showTaxPreview()" /></div>
+        <div class="form-group"><label class="form-label">What you paid ($)</label><input class="form-input" id="f-paid" type="number" inputmode="decimal" placeholder="optional" oninput="showTaxPreview()" /></div>
         <div class="form-group"><label class="form-label">Purchase Date</label><input class="form-input" id="f-date" type="date" /></div>
         <div class="form-group"><label class="form-label">Purchase Location</label>
           <select class="form-input" id="f-loc"><option value="">— Optional —</option><option>SNKRS App</option><option>Retail Store</option><option>StockX</option><option>GOAT</option><option>eBay</option><option>Other</option></select>
         </div>
         <div class="form-group full"><label class="form-label">Notes (max 200 chars)</label><input class="form-input" id="f-notes" maxlength="200" placeholder="Optional notes…" /></div>
-        <div class="form-group full" id="tax-preview" style="display:none;"><div style="background:var(--gray1);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;font-size:13px;color:var(--gray7);">Denver Tax (8.81%): <strong id="tax-amt">$0</strong> → Total Cost: <strong id="total-cost">$0</strong></div></div>
+        <div class="form-group full" id="tax-preview" style="display:none;"><div style="background:var(--gray1);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;font-size:13px;color:var(--gray7);">Sales tax (<span class="tax-pct">8.81</span>%): <strong id="tax-amt">$0</strong> → Total Cost: <strong id="total-cost">$0</strong></div></div>
       </div>
       <div class="divider"></div>
-      <p style="font-size:12px;color:var(--gray5);margin-bottom:12px;">Market Prices — leave blank to auto-estimate from retail price</p>
+      <p style="font-size:12px;color:var(--gray5);margin-bottom:12px;">Market prices, if you know them. Leave blank if not; nothing is guessed.</p>
       <div class="form-grid">
-        <div class="form-group"><label class="form-label">StockX ($)</label><input class="form-input" id="f-stockx" type="number" placeholder="auto" /></div>
-        <div class="form-group"><label class="form-label">GOAT ($)</label><input class="form-input" id="f-goat" type="number" placeholder="auto" /></div>
-        <div class="form-group"><label class="form-label">Flight Club ($)</label><input class="form-input" id="f-fc" type="number" placeholder="auto" /></div>
-        <div class="form-group"><label class="form-label">eBay ($)</label><input class="form-input" id="f-ebay" type="number" placeholder="auto" /></div>
+        <div class="form-group"><label class="form-label">StockX ($)</label><input class="form-input" id="f-stockx" type="number" placeholder="optional" /></div>
+        <div class="form-group"><label class="form-label">GOAT ($)</label><input class="form-input" id="f-goat" type="number" placeholder="optional" /></div>
+        <div class="form-group"><label class="form-label">Flight Club ($)</label><input class="form-input" id="f-fc" type="number" placeholder="optional" /></div>
+        <div class="form-group"><label class="form-label">eBay ($)</label><input class="form-input" id="f-ebay" type="number" placeholder="optional" /></div>
       </div>
     </div>
-    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('add-modal')">Cancel</button><button class="btn btn-primary" onclick="submitAddShoe()">Add to Inventory</button></div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('add-modal')">Cancel</button><button class="btn btn-primary" onclick="submitAddShoe()">Add pair</button></div>
   </div>
 </div>
 
@@ -765,7 +620,7 @@ body{font-family:var(--font);background:var(--gray1);color:var(--gray9);min-heig
       <div class="form-grid">
         <div class="form-group full"><label class="form-label">Shoe Name</label><input class="form-input" id="e-name" /></div>
         <div class="form-group"><label class="form-label">Brand</label><select class="form-input" id="e-brand"><option>Nike</option><option>Jordan</option><option>Adidas</option><option>New Balance</option><option>Yeezy</option><option>Puma</option><option>Reebok</option><option>Converse</option><option>Vans</option><option>Other</option></select></div>
-        <div class="form-group"><label class="form-label">SKU</label><input class="form-input" id="e-sku" /></div>
+        <div class="form-group"><label class="form-label">Style code</label><input class="form-input" id="e-sku" /></div>
         <div class="form-group"><label class="form-label">Size (US)</label><input class="form-input" id="e-size" type="number" step="0.5" /></div>
         <div class="form-group"><label class="form-label">Condition</label>
           <select class="form-input" id="e-cond">
@@ -777,11 +632,11 @@ body{font-family:var(--font);background:var(--gray1);color:var(--gray9);min-heig
         <div class="form-group"><label class="form-label">Purchase Location</label>
           <select class="form-input" id="e-loc"><option value="">— Optional —</option><option>SNKRS App</option><option>Retail Store</option><option>StockX</option><option>GOAT</option><option>eBay</option><option>Other</option></select>
         </div>
-        <div class="form-group full" id="edit-tax-preview" style="display:none;"><div style="background:var(--gray1);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;font-size:13px;color:var(--gray7);">Denver Tax (8.81%): <strong id="e-tax-amt">$0</strong> → Total Cost: <strong id="e-total-cost">$0</strong></div></div>
+        <div class="form-group full" id="edit-tax-preview" style="display:none;"><div style="background:var(--gray1);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;font-size:13px;color:var(--gray7);">Sales tax (<span class="tax-pct">8.81</span>%): <strong id="e-tax-amt">$0</strong> → Total Cost: <strong id="e-total-cost">$0</strong></div></div>
         <div class="form-group full"><label class="form-label">Notes</label><input class="form-input" id="e-notes" maxlength="200" /></div>
       </div>
       <div class="divider"></div>
-      <p style="font-size:12px;color:var(--gray5);margin-bottom:12px;">Market Prices</p>
+      <p style="font-size:14px;color:var(--gray6);margin-bottom:12px;">Market prices you know. Clear a box to remove that price.</p>
       <div class="form-grid">
         <div class="form-group"><label class="form-label">StockX ($)</label><input class="form-input" id="e-stockx" type="number" /></div>
         <div class="form-group"><label class="form-label">GOAT ($)</label><input class="form-input" id="e-goat" type="number" /></div>
@@ -939,6 +794,7 @@ function setFbStatus(state){
   else if(state==='signedout'){dot.style.background='#6c757d';txt.textContent='signed out';}
   else if(state==='denied'){dot.style.background='#dc2626';txt.textContent='no access yet';}
   else{dot.style.background='#dc2626';txt.textContent='sync error';}
+  if(typeof mirrorSync==='function')mirrorSync();
 }
 const PLATS={stockx:{name:'StockX',fee:0.125,color:'#00b894',lbl:'SX'},goat:{name:'GOAT',fee:0.124,color:'#4c8fc9',lbl:'GT'},flightclub:{name:'Flight Club',fee:0.23,color:'#b8860b',lbl:'FC'},ebay:{name:'eBay',fee:0.159,color:'#9b59b6',lbl:'EB'}};
 const COND_M={DS:1.0,VNDS:0.95,'9/10':0.85,'8/10':0.75,'7/10':0.60};
@@ -1255,7 +1111,7 @@ function showEnv(){
   if(v)v.textContent='· TEST build '+SV_BUILD;
   document.title='TEST · '+document.title;
 }
-const SV_BUILD='Dec 6 C';
+const SV_BUILD='Dec 6 D';
 function initApp(){
   showEnv();
   // Start with this browser's copy so the app shows something at once; the cloud copy wins once it loads.
@@ -1268,8 +1124,7 @@ function initApp(){
     curId='u_default';
     if(oldInv&&oldInv.length)saveLocal();
   }
-  renderDrawer();updateHdr();renderAll();
-  setInterval(()=>{const el=document.getElementById('clock-date');if(el)el.textContent=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});},1000);
+  renderDrawer();updateHdr();nav((location.hash||'').slice(1)||'home');
   setupDrop();
   if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   updateAcct();
@@ -1354,6 +1209,7 @@ function updateAcct(){
   const show=(id,on)=>{const x=document.getElementById(id);if(x)x.style.display=on?'':'none';};
   show('acct-signout',!!me);show('acct-signin',!me&&!!auth);show('acct-rules',!!me);show('acct-retry',!!me&&testLocalOnly);
   const eb=document.getElementById('env-signin');if(eb)eb.style.display=(!me&&!!auth&&testLocalOnly)?'inline-block':'none';
+  const na=document.getElementById('nav-acct');if(na)na.textContent=me?me.email:(testLocalOnly?'Test data in this browser':'');
 }
 // ── LOCK THE DATABASE ────────────────────────────────────────────────────────
 // Rules for Firestore (Firebase console > Firestore Database > Rules) that let only the
@@ -1388,407 +1244,427 @@ function copyRules(){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value).then(done).catch(()=>{ta.select();document.execCommand('copy');done();});
   else{ta.select();document.execCommand('copy');done();}
 }
-function renderDrawer(){
-  const el=document.getElementById('drawer-users');
-  el.innerHTML=users.map(u=>`<div class="user-chip ${u.id===curId?'active':''}" onclick="switchUser('${u.id}')"><div class="user-av" style="background:${u.color||'#1a56db'}">${u.name[0].toUpperCase()}</div><div><div class="user-name">${u.name}</div><div class="user-stats">${(u.inventory||[]).length} pairs · ${(u.sold||[]).length} sold</div></div></div>`).join('')+
-  `<button class="add-user-btn" onclick="openModal('user-modal')">＋ Add User</button>`;
-}
-function updateHdr(){const u=cu();if(!u)return;const av=document.getElementById('hdr-av'),nm=document.getElementById('hdr-nm');if(av){av.textContent=u.name[0].toUpperCase();av.style.background=u.color||'#1a56db';}if(nm)nm.textContent=u.name;}
-function switchUser(id){curId=id;ss();renderDrawer();updateHdr();renderAll();if(hChart){hChart.destroy();hChart=null;}closeDrawer();}
-function pickColor(el,c){selColor=c;document.querySelectorAll('#color-picker>div').forEach(d=>d.style.border='3px solid transparent');el.style.border=`3px solid ${c}`;}
-function addUser(){const name=document.getElementById('nu-name').value.trim();if(!name){alert('Enter a name.');return;}const u={id:'u_'+Date.now(),name,color:selColor,inventory:[],sold:[],targets:[]};users.push(u);ss();curId=u.id;updateHdr();renderDrawer();renderAll();closeModal('user-modal');document.getElementById('nu-name').value='';}
+// ── SCREENS (Dec 6 D redesign) ───────────────────────────────────────────────
+// Five places: Home, Inventory, Snap (add), Selling, Insights, plus Settings.
+// A phone upright gets bottom tabs, a phone sideways gets a side rail with the list and the
+// pair side by side, and a PC gets a sidebar, a table and a details panel on the right.
+// Only real numbers are shown: nothing is estimated or made up when a price is missing.
+const SITE_KEYS=['stockx','goat','ebay','flightclub','local'];
+const PRICE_KEYS=['stockx','goat','flightclub','ebay'];
+// Starting fees: StockX, GOAT and eBay as checked on Dec 4, 2026. Flight Club is the old app's number.
+const SITE_DEFAULTS={
+  stockx:{name:'StockX',fee:9,proc:3,fixed:0,cash:0},
+  goat:{name:'GOAT',fee:9.5,proc:0,fixed:5,cash:2.9},
+  ebay:{name:'eBay',fee:8,proc:0,fixed:0,cash:0},
+  flightclub:{name:'Flight Club',fee:23,proc:0,fixed:0,cash:0},
+  local:{name:'Local / cash',fee:0,proc:0,fixed:0,cash:0}
+};
+const VIEWS=['home','inventory','selling','insights','settings'];
+const TITLES={home:'Home',inventory:'Inventory',selling:'Selling',insights:'Insights',settings:'Settings'};
+let curView='home',openId=null,openKind='inv',selMode=false;
+const sel=new Set();
+const invState={q:'',brand:'',show:'',size:'',sort:'new',mode:localStorage.getItem(LS_KEY+'_mode')==='grid'?'grid':'list'};
 
-function nav(id){
-  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
-  document.getElementById('view-'+id).classList.add('active');
-  document.querySelectorAll('.nav-btn,.drawer-btn').forEach(b=>b.classList.remove('active'));
-  const dmap={dashboard:'Dashboard',inventory:'Inventory',sold:'Sold',market:'Market',history:'History',recs:'Recommendations',reports:'Reports'};
-  const nmap={dashboard:'📊 Dashboard',inventory:'👟 Inventory',sold:'💰 Sold',market:'📈 Market',history:'📉 History',recs:'⭐ Recs',reports:'📋 Reports'};
-  [...document.querySelectorAll('.nav-btn')].filter(b=>b.textContent.trim()===nmap[id]).forEach(b=>b.classList.add('active'));
-  [...document.querySelectorAll('.drawer-btn')].filter(b=>b.textContent.trim()===dmap[id]).forEach(b=>b.classList.add('active'));
-  if(id==='history')renderHistView();if(id==='recs')renderRecs();if(id==='market')renderMarket();if(id==='sold')renderSold();if(id==='reports')renderReports();
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function jsq(v){return esc(JSON.stringify(String(v)));}
+function money(n){return'$'+(+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function money0(n){return'$'+Math.round(+n||0).toLocaleString('en-US');}
+function signed(n){return(n>=0?'+':'−')+money0(Math.abs(n));}
+function plural(n,w){return n+' '+w+(n===1?'':'s');}
+function fmtDate(d){if(!d)return'';const x=new Date(d+'T12:00:00');return isNaN(x)?String(d):x.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
+
+// Settings live with the profile, so they sync like everything else.
+function sset(){
+  const s=(cu()||{}).settings||{},sites={};
+  SITE_KEYS.forEach(k=>{sites[k]=Object.assign({},SITE_DEFAULTS[k],(s.sites||{})[k]||{});sites[k].name=SITE_DEFAULTS[k].name;});
+  return{tax:s.tax!=null?+s.tax:8.81,sites};
 }
-function toggleDrawer(){document.getElementById('drawer').classList.toggle('open');document.getElementById('drawer-overlay').classList.toggle('open');}
-function closeDrawer(){document.getElementById('drawer').classList.remove('open');document.getElementById('drawer-overlay').classList.remove('open');}
+function taxRate(){return(sset().tax||0)/100;}
+function siteName(k){return(SITE_DEFAULTS[k]||{}).name||k||'—';}
+function siteNet(k,price){
+  const s=sset().sites[k];if(!s||!price)return 0;
+  const n=(price*(1-((+s.fee||0)+(+s.proc||0))/100)-(+s.fixed||0))*(1-(+s.cash||0)/100);
+  return Math.round(n*100)/100;
+}
+function siteFees(k,price){return Math.round((price-siteNet(k,price))*100)/100;}
+
+function hasCost(sh){return(sh.retail||sh.paid||0)>0;}
+function tcost(sh){const r=sh.retail||sh.paid||0;const t=sh.tax!==undefined?sh.tax:Math.round(r*taxRate()*100)/100;return Math.round((r+t)*100)/100;}
+function aprice(sh,k){return Math.round(((sh.prices||{})[k]||0)*(COND_M[sh.cond]||1));}
+function mprice(sh){return Math.max(0,...PRICE_KEYS.map(k=>aprice(sh,k)))||null;}
+function bplat(sh){let best=null,bn=-Infinity;PRICE_KEYS.forEach(k=>{const g=aprice(sh,k);if(!g)return;const n=siteNet(k,g);if(n>bn){bn=n;best=k;}});return best?{k:best,net:Math.round(bn),gross:aprice(sh,best)}:null;}
+function bnet(sh){const b=bplat(sh);return b?b.net:0;}
+function gain(sh){const b=bplat(sh);return b&&hasCost(sh)?Math.round(b.net-tcost(sh)):null;}
+function hdays(sh,until){if(!sh.pDate)return null;const a=new Date(sh.pDate+'T12:00:00'),b=until?new Date(until+'T12:00:00'):new Date();const d=Math.floor((b-a)/86400000);return isNaN(d)?null:Math.max(0,d);}
+function cleanName(sh){return String(sh.name||'Unnamed pair').replace(/\s*\([^)]*\)\s*$/,'')||String(sh.name||'');}
+function initials(sh){return cleanName(sh).split(/\s+/).filter(w=>!/^(retro|og|high|low|mid|the|and|of)$/i.test(w)).slice(0,3).map(w=>/^\d/.test(w)?w:w[0].toUpperCase()).join('').slice(0,4)||'SV';}
+function thumb(sh){return sh.photo?`<img src="${esc(sh.photo)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode(${jsq(initials(sh))}))">`:esc(initials(sh));}
+function condBadge(sh){const c=sh.cond||'DS';return`<span class="badge">${esc(c==='DS'?'New (DS)':c)}</span>`;}
+function saleFees(sh){return sh.fees!=null?+sh.fees:(sh.net!=null?Math.round((sh.salePrice-sh.net)*100)/100:0);}
+function saleNet(sh){return sh.net!=null?+sh.net:Math.round(((sh.salePrice||0)-saleFees(sh))*100)/100;}
+function saleProfit(sh){return sh.profit!=null?+sh.profit:Math.round((saleNet(sh)-(sh.ship||0)-tcost(sh))*100)/100;}
+
+// ── NAVIGATION ──
+function nav(id){
+  if(id==='dashboard')id='home';if(id==='sold')id='selling';
+  if(!VIEWS.includes(id))id='home';
+  curView=id;
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+id));
+  document.querySelectorAll('.nav-item[data-v]').forEach(b=>{const on=b.dataset.v===id;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  const t=document.getElementById('topbar-title');if(t)t.textContent=TITLES[id];
+  if(openId&&!((id==='inventory'&&openKind==='inv')||(id==='selling'&&openKind==='sold')))closeDetail(true);
+  renderView(id);
+  try{history.replaceState(null,'','#'+id);}catch(e){}
+  const se=document.scrollingElement;if(se)se.scrollTop=0;const mn=document.getElementById('main');if(mn)mn.scrollTop=0;
+}
+function renderView(id){
+  if(id==='home')renderHome();else if(id==='inventory')renderInv();else if(id==='selling')renderSelling();
+  else if(id==='insights')renderInsights();else if(id==='settings')renderSettings();
+}
+function renderAll(){
+  const n=inv().length,s=sld().length;
+  const a=document.getElementById('nc-inv');if(a)a.textContent=n||'';
+  const b=document.getElementById('nc-sold');if(b)b.textContent=s||'';
+  renderView(curView==='settings'?'none':curView);
+  if(curView==='settings')renderProfiles();
+  if(openId)renderDetail();
+}
+function toggleDrawer(){nav('settings');}
+function closeDrawer(){}
 function openModal(id){document.getElementById(id).style.display='flex';}
 function closeModal(id){document.getElementById(id).style.display='none';}
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  const open=[...document.querySelectorAll('.modal-overlay')].filter(m=>m.style.display==='flex');
+  if(open.length){const m=open[open.length-1];if(m.id==='scan-modal')closeScanModal();else closeModal(m.id);return;}
+  if(openId)closeDetail();
+});
 
-function tcost(sh){const r=sh.retail||sh.paid||0;const t=sh.tax!==undefined?sh.tax:Math.round(r*TAX*100)/100;return Math.round((r+t)*100)/100;}
-function aprice(sh,k){return Math.round((sh.prices[k]||0)*(COND_M[sh.cond]||1));}
-function bnet(sh){return Math.max(...Object.keys(PLATS).map(k=>Math.round(aprice(sh,k)*(1-PLATS[k].fee))));}
-function bplat(sh){let best=null,bn=-Infinity;for(const k of Object.keys(PLATS)){const n=aprice(sh,k)*(1-PLATS[k].fee);if(n>bn){bn=n;best=k;}}return{k:best,net:Math.round(bn),gross:aprice(sh,best)};}
-function hdays(sh){if(!sh.pDate)return 0;return Math.floor((Date.now()-new Date(sh.pDate))/(86400000));}
-
-function renderAll(){updateStats();renderInv();renderOpps();renderAlerts();renderTgtAlerts();renderTgts();const pv=inv().reduce((s,sh)=>s+bnet(sh),0);const el=document.getElementById('stat-value');if(el)el.textContent='$'+pv.toLocaleString();}
-
-function updateStats(){
-  const inventory=inv();
-  const profit=inventory.reduce((s,sh)=>s+(bnet(sh)-tcost(sh)),0);
-  document.getElementById('stat-pairs').textContent=inventory.length;
-  document.getElementById('stat-profit').textContent=(profit>=0?'+':'')+'$'+Math.round(Math.abs(profit)).toLocaleString();
-  document.getElementById('stat-profit').className='stat-value '+(profit>=0?'stat-up':'stat-down');
-  const pc={};inventory.forEach(sh=>{const b=bplat(sh).k;pc[b]=(pc[b]||0)+1;});
-  const top=Object.entries(pc).sort((a,b)=>b[1]-a[1])[0];
-  document.getElementById('stat-platform').textContent=top?PLATS[top[0]].name:'—';
+// ── HOME ──
+function renderHome(){
+  const now=new Date(),h=now.getHours();
+  const first=me&&me.displayName?me.displayName.split(' ')[0]:'';
+  const g=document.getElementById('greet');if(!g)return;
+  g.textContent=(h<12?'Good morning':h<17?'Good afternoon':'Good evening')+(first?', '+first:'');
+  document.getElementById('greet-sub').textContent=now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  const a=inv(),s=sld();
+  const cost=a.reduce((t,x)=>t+tcost(x),0);
+  const priced=a.filter(x=>mprice(x));
+  const mv=priced.reduce((t,x)=>t+bplat(x).gross,0);
+  const gn=priced.filter(hasCost).reduce((t,x)=>t+gain(x),0);
+  const vc=document.getElementById('value-card');
+  if(!a.length)vc.innerHTML=`<div class="k">Your inventory</div><div class="big">No pairs yet</div><div class="foot">Snap a box label to add your first pair.</div>`;
+  else if(priced.length)vc.innerHTML=`<div class="k">Market value</div><div class="big num">${money0(mv)}</div><div class="row"><span>Cost ${money0(cost)}</span><span class="${gn>=0?'up':'down'}" style="font-weight:700;">Gain ${signed(gn)}</span></div><div class="foot">${plural(a.length,'pair')} · ${priced.length} with a market price · gain is after the best site's fees</div>`;
+  else vc.innerHTML=`<div class="k">Money in your inventory</div><div class="big num">${money(cost)}</div><div class="row"><span>${plural(a.length,'pair')}</span><span class="muted">average ${money0(a.length?cost/a.length:0)}</span></div><div class="foot">Market value and gain show once pairs have a market price.</div>`;
+  const ym=now.toISOString().slice(0,7),mon=now.toLocaleDateString('en-US',{month:'short'});
+  const sm=s.filter(x=>(x.saleDate||'').slice(0,7)===ym),sp=sm.reduce((t,x)=>t+saleProfit(x),0);
+  const old=a.filter(x=>(hdays(x)||0)>=365).length;
+  document.getElementById('home-stats').innerHTML=
+    `<button class="tile" style="text-align:left;" onclick="showFiltered('')"><div class="k">In stock</div><div class="v num">${a.length}</div></button>`+
+    `<button class="tile" style="text-align:left;" onclick="nav('selling')"><div class="k">Sold in ${mon}</div><div class="v num">${sm.length}${sm.length?` <span class="${sp>=0?'up':'down'}" style="font-size:16px;">${signed(sp)}</span>`:''}</div></button>`+
+    `<button class="tile" style="text-align:left;" onclick="showFiltered('old')"><div class="k">Held a year+</div><div class="v num">${old}</div></button>`;
+  const needs=[],cnt=f=>a.filter(f).length;
+  const nc=cnt(x=>!hasCost(x)),ns=cnt(x=>!x.sku),np=cnt(x=>!mprice(x)),nph=cnt(x=>!x.photo);
+  if(nc)needs.push(['#d92d20',`Add what you paid for ${plural(nc,'pair')}`,'Profit can’t be worked out without it','nocost']);
+  if(ns)needs.push(['#d92d20',`Add the style code to ${plural(ns,'pair')}`,'It’s printed on the box label','nosku']);
+  if(np)needs.push(['#dc6803',`${plural(np,'pair')} ${np===1?'has':'have'} no market price`,'Open a pair and tap Edit to type one in','noprice']);
+  if(nph)needs.push(['#98a2b3',`${plural(nph,'pair')} ${nph===1?'has':'have'} no photo`,'Open a pair and tap Photo','nophoto']);
+  document.getElementById('needs').innerHTML=needs.length?needs.map(n=>`<button class="need" onclick="showFiltered('${n[3]}')"><span class="dot" style="background:${n[0]}"></span><span><div class="t">${esc(n[1])}</div><div class="s">${esc(n[2])}</div></span><span class="chev" aria-hidden="true">›</span></button>`).join('')
+    :`<div class="need"><span class="dot" style="background:#12b76a"></span><span><div class="t">You're all caught up</div><div class="s">Nothing needs you right now</div></span></div>`;
+  const rec=document.getElementById('home-recent');
+  const last=s.slice().sort((x,y)=>String(y.saleDate||'').localeCompare(String(x.saleDate||''))).slice(0,3);
+  const added=a.slice(-3).reverse();
+  rec.innerHTML=`<div class="sect-title" style="margin-top:0;">${last.length?'Latest sales':'Added most recently'}</div>`+
+    ((last.length?last:added).map(x=>`<button class="need" style="min-height:56px;padding:8px 4px;" onclick="openFrom('${last.length?'sold':'inv'}',${jsq(x.id)})"><span class="thumb" style="width:44px;height:44px;font-size:13px;">${thumb(x)}</span><span style="min-width:0;"><div class="t" style="font-size:16px;">${esc(cleanName(x))}</div><div class="s">Size ${esc(x.size)}${last.length?` · ${esc(siteName(x.salePlat))} · ${fmtDate(x.saleDate)}`:(x.sku?' · '+esc(x.sku):'')}</div></span>${last.length?`<span class="${saleProfit(x)>=0?'up':'down'}" style="margin-left:auto;font-weight:700;">${signed(saleProfit(x))}</span>`:''}</button>`).join('')||'<div class="hint">Nothing yet.</div>');
+}
+function openFrom(kind,id){nav(kind==='sold'?'selling':'inventory');openDetail(id,kind);}
+function showFiltered(show){
+  invState.show=show||'';invState.q='';invState.brand='';invState.size='';
+  const q=document.getElementById('inv-q');if(q)q.value='';
+  nav('inventory');
 }
 
-// ── SORT/FILTER STATE ────────────────────────────────────────────────────────
-var invSort={col:'name',dir:'asc'};
-var repSort={inv:{col:'name',dir:'asc'},sold:{col:'saleDate',dir:'desc'}};
-
-function sortInv(col){
-  if(invSort.col===col)invSort.dir=invSort.dir==='asc'?'desc':'asc';
-  else{invSort.col=col;invSort.dir='asc';}
-  renderInv();
-}
-function sortRep(tbl,col){
-  if(repSort[tbl].col===col)repSort[tbl].dir=repSort[tbl].dir==='asc'?'desc':'asc';
-  else{repSort[tbl].col=col;repSort[tbl].dir='asc';}
-  renderReports();
-}
-function updateSortIcons(prefix,col,dir,cols){
-  cols.forEach(c=>{const el=document.getElementById(prefix+c);if(el){el.textContent='↕';el.className='sort-icon';}});
-  const active=document.getElementById(prefix+col);if(active){active.textContent=dir==='asc'?'↑':'↓';active.className='sort-icon '+(dir==='asc'?'sort-asc':'sort-desc');}
-}
-function clearInvFilters(){
-  ['inv-search','inv-filter-brand','inv-filter-cond','inv-filter-sig'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
-  renderInv();
-}
-function clearRepFilters(tbl){
-  if(tbl==='inv'){['rep-inv-search','rep-inv-brand','rep-inv-cond'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});}
-  else{['rep-sold-search','rep-sold-plat'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});}
-  renderReports();
-}
-
-// A pair can be scored only once it has a cost and at least one price.
-function hasNums(sh){return tcost(sh)>0&&bnet(sh)>0;}
-function getInvSortVal(sh,col){
-  const cost=tcost(sh),profit=bnet(sh)-cost,pct=hasNums(sh)?Math.round((profit/cost)*100):-Infinity;
-  switch(col){
-    case'name':return(sh.name||'').toLowerCase();
-    case'size':return sh.size||0;
-    case'cost':return cost;
-    case'cond':return['DS','VNDS','9/10','8/10','7/10'].indexOf(sh.cond||'DS');
-    case'profit':return profit;
-    case'pct':return pct;
-    case'held':return hdays(sh);
-    case'signal':{const sig=getSig(sh).lbl;return['SELL NOW','SELL','WATCH','HOLD'].indexOf(sig);}
-    default:return 0;
-  }
-}
-
-function renderInv(){
-  const tbody=document.getElementById('inv-tbody'),empty=document.getElementById('inv-empty'),
-        wrap=document.getElementById('inv-wrap'),noRes=document.getElementById('inv-no-results');
-  const inventory=inv();
-  const et=empty.querySelector('.empty-text');if(et)et.textContent=db&&!cloudReady?'Loading your inventory from the cloud…':'No inventory yet — scan a box photo or add manually';
-  if(!inventory.length){wrap.style.display='none';empty.style.display='block';if(noRes)noRes.style.display='none';return;}
-  empty.style.display='none';
-
-  // Filters
-  const search=(document.getElementById('inv-search')?.value||'').toLowerCase();
-  const brand=document.getElementById('inv-filter-brand')?.value||'';
-  const cond=document.getElementById('inv-filter-cond')?.value||'';
-  const sig=document.getElementById('inv-filter-sig')?.value||'';
-
-  let filtered=inventory.filter(sh=>{
-    if(search&&!(sh.name||'').toLowerCase().includes(search)&&!(sh.brand||'').toLowerCase().includes(search)&&!(sh.sku||'').toLowerCase().includes(search))return false;
-    if(brand&&sh.brand!==brand)return false;
-    if(cond&&sh.cond!==cond)return false;
-    if(sig&&getSig(sh).lbl!==sig)return false;
+// ── INVENTORY ──
+function shownInv(){
+  const q=invState.q.trim().toLowerCase(),order=new Map(inv().map((x,i)=>[x,i]));
+  const a=inv().filter(sh=>{
+    if(invState.brand&&(sh.brand||'Other')!==invState.brand)return false;
+    if(invState.size&&String(sh.size)!==invState.size)return false;
+    const sw=invState.show;
+    if(sw==='nocost'&&hasCost(sh))return false;
+    if(sw==='noprice'&&mprice(sh))return false;
+    if(sw==='nophoto'&&sh.photo)return false;
+    if(sw==='nosku'&&sh.sku)return false;
+    if(sw==='old'&&(hdays(sh)||0)<365)return false;
+    if(q){
+      const hay=[sh.name,sh.sku,String(sh.sku||'').replace(/[-\s]/g,''),sh.colorway,'size '+sh.size,sh.brand,sh.notes].join(' ').toLowerCase();
+      if(!q.split(/\s+/).every(t=>hay.includes(t)))return false;
+    }
     return true;
   });
-
-  // Sort
-  filtered.sort((a,b)=>{
-    const av=getInvSortVal(a,invSort.col),bv=getInvSortVal(b,invSort.col);
-    const r=typeof av==='string'?av.localeCompare(bv):av-bv;
-    return invSort.dir==='asc'?r:-r;
-  });
-
-  // Update sort icons
-  updateSortIcons('si-',invSort.col,invSort.dir,['name','size','cost','cond','profit','pct','held','signal']);
-
-  // Result count
-  const cnt=document.getElementById('inv-result-count');
-  if(cnt)cnt.textContent=filtered.length!==inventory.length?`${filtered.length} of ${inventory.length} shoes`:`${inventory.length} shoes`;
-
-  if(!filtered.length){wrap.style.display='none';if(noRes)noRes.style.display='block';return;}
-  wrap.style.display='';if(noRes)noRes.style.display='none';
-
-  tbody.innerHTML=filtered.map(sh=>{
-    const cost=tcost(sh),profit=bnet(sh)-cost,pct=Math.round((profit/cost)*100),{k}=bplat(sh),days=hdays(sh);
-    const thumb=sh.photo?`<img src="${sh.photo}" class="thumb-img" onclick="openLB('${sh.photo}')" alt="shoe" />`:`<div class="thumb-ph" onclick="openPhotoModal(${sh.id})" title="Add photo">👟</div>`;
-    const condClass=sh.cond==='DS'?'badge-green':sh.cond==='VNDS'?'badge-blue':'badge-orange';
-    return`<tr>
-      <td>${thumb}</td>
-      <td><div class="shoe-name-cell">${sh.name}</div><div class="shoe-sub">${sh.brand} · ${sh.sku||'—'}</div></td>
-      <td><span class="size-badge">US ${sh.size}</span></td>
-      <td>${cost>0?`<div style="font-size:13px;font-weight:600;">$${cost.toFixed(2)}</div><div class="shoe-sub">$${sh.retail||0} + $${sh.tax?.toFixed(2)||'0'} tax</div>`:'<div class="shoe-sub">add cost (✏️)</div>'}</td>
-      <td><span class="badge ${condClass}" style="cursor:pointer;" onclick="openCondModal(${sh.id})">${sh.cond||'DS'}</span></td>
-      <td><div class="plat-prices">${Object.keys(PLATS).map(kk=>{const adj=aprice(sh,kk);const isBest=kk===k;return`<span class="plat-tag ${isBest?'best':''}"><span class="plat-key">${PLATS[kk].lbl}</span><span class="plat-val">$${adj}</span></span>`;}).join('')}</div></td>
-      <td>${hasNums(sh)?`<span class="profit-badge ${profit>=0?'profit-pos':'profit-neg'}">${profit>=0?'+':''}$${Math.round(profit)}</span>`:'<span style="color:var(--gray5);">—</span>'}</td>
-      <td style="font-weight:600;color:${pct>=0?'var(--green)':'var(--red)'};">${hasNums(sh)?(pct>=0?'+':'')+pct+'%':'<span style="color:var(--gray5);font-weight:400;">—</span>'}</td>
-      <td style="color:var(--gray6);font-size:13px;">${days}d</td>
-      <td><span class="sig ${getSig(sh).cls}">${getSig(sh).lbl}</span></td>
-      <td><div style="display:flex;gap:4px;flex-wrap:wrap;"><button class="btn btn-success btn-sm" onclick="openSellModal(${sh.id})">Sell</button><button class="btn btn-ghost btn-sm" onclick="openEditModal(${sh.id})">✏️</button><button class="btn btn-ghost btn-sm" onclick="openPhotoModal(${sh.id})">🖼</button><button class="btn btn-ghost btn-sm" onclick="toggleExp(${sh.id})">⋯</button><button class="btn btn-danger btn-sm" onclick="delShoe(${sh.id})">✕</button></div></td>
-    </tr>
-    <tr class="exp-row" id="exp-${sh.id}" style="display:none;"><td colspan="11"><div class="exp-content"><div class="exp-grid">
-      <div><div class="exp-lbl">Location</div><div class="exp-val">${sh.loc||'—'}</div></div>
-      <div><div class="exp-lbl">Purchase Date</div><div class="exp-val">${sh.pDate||'—'}</div></div>
-      <div><div class="exp-lbl">Colorway</div><div class="exp-val">${sh.colorway||'—'}</div></div>
-      <div><div class="exp-lbl">Hold Duration</div><div class="exp-val">${days} days</div></div>
-      <div style="grid-column:1/-1;"><div class="exp-lbl">Notes</div><div class="exp-val">${sh.notes||'—'}</div></div>
-    </div></div></td></tr>`;
-  }).join('');
+  const by={name:(x,y)=>cleanName(x).localeCompare(cleanName(y))||(x.size-y.size),size:(x,y)=>(x.size-y.size)||cleanName(x).localeCompare(cleanName(y)),
+    cost:(x,y)=>tcost(y)-tcost(x),gain:(x,y)=>(gain(y)??-1e9)-(gain(x)??-1e9),held:(x,y)=>(hdays(y)??-1)-(hdays(x)??-1),new:(x,y)=>order.get(y)-order.get(x)};
+  return a.sort(by[invState.sort]||by.new);
+}
+function setSort(k){invState.sort=invState.sort===k&&k!=='new'?'new':k;const s=document.getElementById('inv-sort');if(s)s.value=invState.sort;renderInv();}
+function setInvMode(m){invState.mode=m;localStorage.setItem(LS_KEY+'_mode',m);renderInv();}
+function setBrand(b){invState.brand=b;renderInv();}
+function priceBlock(sh){
+  const m=mprice(sh),g=gain(sh);
+  if(m)return`<div class="p num">${money0(m)}</div>`+(g!=null?`<div class="g num ${g>=0?'up':'down'}">${signed(g)}</div>`:`<div class="g warn">No cost yet</div>`);
+  return hasCost(sh)?`<div class="p num">${money0(tcost(sh))}</div><div class="g muted">cost</div>`:`<div class="g warn">No cost yet</div>`;
+}
+function renderInv(){
+  const all=inv(),a=shownInv(),ids=new Set(all.map(x=>String(x.id)));
+  [...sel].forEach(id=>{if(!ids.has(id))sel.delete(id);});
+  const sub=document.getElementById('inv-sub');if(!sub)return;
+  const cost=all.reduce((t,x)=>t+tcost(x),0);
+  sub.textContent=`${plural(all.length,'pair')} · ${money0(cost)} cost`;
+  const brands={};all.forEach(x=>{const b=x.brand||'Other';brands[b]=(brands[b]||0)+1;});
+  document.getElementById('inv-chips').innerHTML=`<button class="chip ${invState.brand?'':'active'}" onclick="setBrand('')">All <span class="c">${all.length}</span></button>`+
+    Object.keys(brands).sort((x,y)=>brands[y]-brands[x]).map(b=>`<button class="chip ${invState.brand===b?'active':''}" onclick="setBrand(${jsq(b)})">${esc(b)} <span class="c">${brands[b]}</span></button>`).join('');
+  const sizes=[...new Set(all.map(x=>String(x.size)).filter(Boolean))].sort((x,y)=>parseFloat(x)-parseFloat(y));
+  if(invState.size&&!sizes.includes(invState.size))invState.size='';
+  document.getElementById('inv-size').innerHTML=`<option value="">Any size</option>`+sizes.map(z=>`<option value="${esc(z)}" ${invState.size===z?'selected':''}>Size ${esc(z)}</option>`).join('');
+  document.getElementById('inv-show').value=invState.show;document.getElementById('inv-sort').value=invState.sort;
+  document.getElementById('mode-list').classList.toggle('on',invState.mode==='list');document.getElementById('mode-grid').classList.toggle('on',invState.mode==='grid');
+  const list=document.getElementById('inv-list');list.className='inv-list mode-'+invState.mode;
+  const empty=document.getElementById('inv-empty');
+  if(!all.length||!a.length){
+    list.style.display='none';empty.style.display='block';
+    empty.innerHTML=!all.length?`<div class="e-ic">👟</div>No pairs yet.<div style="margin-top:12px;"><button class="btn btn-primary" onclick="openScanModal()">Snap to add</button></div>`
+      :`<div class="e-ic">🔍</div>Nothing matches these filters.<div style="margin-top:12px;"><button class="btn btn-ghost" onclick="clearInvFilters()">Show everything</button></div>`;
+  }else{list.style.display='';empty.style.display='none';}
+  const isSel=id=>sel.has(String(id)),isOpen=id=>openKind==='inv'&&openId===String(id);
+  document.getElementById('inv-cards').innerHTML=a.map(sh=>`<div class="icard ${isSel(sh.id)?'sel':''}" role="button" tabindex="0" onclick="itemTap(event,${jsq(sh.id)})" onkeydown="if(event.key==='Enter')itemTap(event,${jsq(sh.id)})">${selMode?`<input type="checkbox" class="ck" ${isSel(sh.id)?'checked':''} aria-label="Select" onclick="event.stopPropagation();toggleSel(${jsq(sh.id)})">`:''}<div class="thumb">${thumb(sh)}</div><div class="mid"><div class="nm">${esc(cleanName(sh))}</div><div class="meta">Size ${esc(sh.size)}${sh.sku?' · '+esc(sh.sku):''}</div><div class="tags">${condBadge(sh)}</div></div><div class="rt">${priceBlock(sh)}</div></div>`).join('');
+  document.getElementById('inv-tbody').innerHTML=a.map(sh=>{const m=mprice(sh),g=gain(sh),d=hdays(sh);return`<tr class="${isSel(sh.id)?'sel':''} ${isOpen(sh.id)?'open':''}" onclick="openDetail(${jsq(sh.id)},'inv')"><td onclick="event.stopPropagation()"><input type="checkbox" ${isSel(sh.id)?'checked':''} aria-label="Select" onclick="toggleSel(${jsq(sh.id)})"></td><td><div class="thumb">${thumb(sh)}</div></td><td><div class="nm">${esc(cleanName(sh))}</div><div class="cw">${esc(sh.colorway||'')}</div></td><td class="num">${esc(sh.size)}</td><td>${esc(sh.sku||'—')}</td><td>${esc(sh.cond||'DS')}</td><td class="r num">${hasCost(sh)?money(tcost(sh)):'<span class="warn">add cost</span>'}</td><td class="r num">${m?money0(m):'<span class="muted">—</span>'}</td><td class="r num ${g==null?'muted':g>=0?'up':'down'}">${g==null?'—':signed(g)}</td><td class="r num">${d==null?'—':d+'d'}</td></tr>`;}).join('');
+  document.getElementById('inv-grid').style.display=invState.mode==='grid'?'grid':'none';
+  document.getElementById('inv-cards').style.display=invState.mode==='grid'?'none':'';
+  document.getElementById('inv-grid').innerHTML=invState.mode!=='grid'?'':a.map(sh=>`<div class="gcard ${isSel(sh.id)?'sel':''}" role="button" tabindex="0" onclick="itemTap(event,${jsq(sh.id)})" onkeydown="if(event.key==='Enter')itemTap(event,${jsq(sh.id)})">${selMode?`<input type="checkbox" class="ck" ${isSel(sh.id)?'checked':''} aria-label="Select" onclick="event.stopPropagation();toggleSel(${jsq(sh.id)})">`:''}<div class="ph">${thumb(sh)}</div><div class="b"><div class="nm">${esc(cleanName(sh))}</div><div class="meta">Size ${esc(sh.size)} · ${mprice(sh)?money0(mprice(sh)):hasCost(sh)?money0(tcost(sh))+' cost':'no cost'}</div></div></div>`).join('');
+  const ca=document.getElementById('ck-all');if(ca)ca.checked=a.length>0&&a.every(x=>isSel(x.id));
+  const pr=all.filter(x=>mprice(x)).length;
+  document.getElementById('inv-foot').textContent=a.length?(a.length<all.length?`Showing ${a.length} of ${all.length}. `:'')+(pr?'Gain is after the best site’s fees, from Settings.':'Market prices aren’t filled in yet, so the list shows what each pair cost.'):'';
+  updateBulk();
+}
+function clearInvFilters(){invState.q='';invState.brand='';invState.show='';invState.size='';const q=document.getElementById('inv-q');if(q)q.value='';renderInv();}
+function itemTap(e,id){if(selMode){toggleSel(id);return;}openDetail(id,'inv');}
+function toggleSelectMode(){selMode=!selMode;if(!selMode)sel.clear();document.getElementById('sel-toggle').textContent=selMode?'Done':'Select';renderInv();}
+function toggleSel(id){id=String(id);sel.has(id)?sel.delete(id):sel.add(id);renderInv();}
+function selectAllShown(){shownInv().forEach(x=>sel.add(String(x.id)));renderInv();}
+function clearSel(){sel.clear();renderInv();}
+function updateBulk(){const b=document.getElementById('bulkbar');if(!b)return;b.classList.toggle('on',sel.size>0);document.getElementById('bulk-n').textContent=plural(sel.size,'pair')+' selected';}
+function bulkCondition(){if(!sel.size)return;document.getElementById('cond-id').value='__bulk__';document.getElementById('cond-val').value='DS';document.getElementById('cond-title').textContent='Condition for '+plural(sel.size,'pair');openModal('cond-modal');}
+function bulkDelete(){
+  const u=cu();if(!u||!sel.size)return;
+  const n=u.inventory.filter(x=>sel.has(String(x.id))).length;
+  if(!n||!confirm(`Delete ${plural(n,'pair')} from "${u.name}"?\n\nThis can't be undone here, but last night's backup still has them.`))return;
+  u.inventory=u.inventory.filter(x=>!sel.has(String(x.id)));
+  if(openId&&sel.has(openId))closeDetail(true);
+  sel.clear();ss({bulk:true});renderAll();
 }
 
-
-function toggleExp(id){const r=document.getElementById('exp-'+id);if(r)r.style.display=r.style.display==='none'?'table-row':'none';}
-
-function getH(sh){const r=sh.hist||sh.history||[];return r.map(p=>({dt:p.dt||p.date||'',p:p.p||p.price||0}));}
-function getSig(sh){
-  if(!hasNums(sh))return{cls:'sig-watch',lbl:'WATCH'};
-  const cost=tcost(sh),pct=((bnet(sh)-cost)/cost)*100;
-  const h=getH(sh),t14=h.length>=14?((h[h.length-1].p-h[h.length-14].p)/h[h.length-14].p*100):0;
-  if(pct>80||t14>5)return{cls:'sig-sell',lbl:'SELL NOW'};
-  if(pct>30&&t14>0)return{cls:'sig-sell',lbl:'SELL'};
-  if(t14<-3)return{cls:'sig-hold',lbl:'HOLD'};
-  return{cls:'sig-watch',lbl:'WATCH'};
+// ── PAIR DETAILS ──
+function openDetail(id,kind){
+  openId=String(id);openKind=kind||'inv';
+  document.getElementById('app').classList.add('with-detail');document.body.classList.add('detail-open');
+  renderDetail();const d=document.getElementById('detail');if(d)d.scrollTop=0;
+  if(openKind==='inv'&&curView==='inventory')renderInv();
+}
+function closeDetail(quiet){
+  openId=null;
+  document.getElementById('app').classList.remove('with-detail');document.body.classList.remove('detail-open');
+  const d=document.getElementById('detail');if(d)d.innerHTML='';
+  if(!quiet&&curView==='inventory')renderInv();
+}
+function renderDetail(){
+  const el=document.getElementById('detail');if(!el||!openId)return;
+  const list=openKind==='sold'?sld():inv(),sh=list.find(x=>String(x.id)===openId);
+  if(!sh){closeDetail(true);return;}
+  const idq=jsq(sh.id),cost=tcost(sh);
+  let h=`<div class="detail-top"><button class="icon-btn" onclick="closeDetail()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>${openKind==='inv'?`<button class="link-btn" onclick="openEditModal(${idq})">Edit</button>`:''}</div>`;
+  h+=`<div class="detail-hero">${sh.photo?`<img src="${esc(sh.photo)}" alt="" onclick="openLB(${jsq(sh.photo)})">`:`<span style="font-size:40px;font-weight:800;color:var(--gray4);">${esc(initials(sh))}</span>`}</div>`;
+  h+=`<h2>${esc(cleanName(sh))}</h2><div class="sub">${[sh.colorway,'Size '+sh.size,sh.sku].filter(Boolean).map(esc).join(' · ')}</div>`;
+  const d=hdays(sh,openKind==='sold'?sh.saleDate:null);
+  h+=`<div class="detail-tags">${condBadge(sh)}${sh.brand?`<span class="badge">${esc(sh.brand)}</span>`:''}${openKind==='sold'?`<span class="badge badge-green">Sold</span>`:`<span class="badge badge-blue">In stock</span>`}</div>`;
+  if(openKind==='sold'){
+    const p=saleProfit(sh),fees=saleFees(sh),ship=+sh.ship||0;
+    h+=`<div class="tiles"><div class="tile"><div class="k">Sold for</div><div class="v num">${money(sh.salePrice)}</div></div><div class="tile"><div class="k">Profit</div><div class="v num ${p>=0?'up':'down'}">${signed(p)}</div></div><div class="tile"><div class="k">Fees and shipping</div><div class="v num">${money(fees+ship)}</div></div><div class="tile"><div class="k">Cost with tax</div><div class="v num">${money(cost)}</div></div></div>`;
+    h+=`<div class="card" style="padding:4px 16px;"><div class="kv"><span>Site</span><span>${esc(siteName(sh.salePlat))}</span></div><div class="kv"><span>Sale date</span><span>${esc(fmtDate(sh.saleDate)||'—')}</span></div><div class="kv"><span>You kept</span><span class="num">${money(saleNet(sh)-ship)}</span></div>${d!=null?`<div class="kv"><span>Held before selling</span><span>${plural(d,'day')}</span></div>`:''}${hasCost(sh)?`<div class="kv"><span>Return</span><span>${Math.round(p/cost*100)}%</span></div>`:''}</div>`;
+    h+=`<div class="btn-row"><button class="btn btn-ghost" onclick="undoSale(${idq})">Undo sale</button></div>`;
+  }else{
+    const m=mprice(sh),bp=bplat(sh),g=gain(sh);
+    h+=`<div class="tiles"><div class="tile"><div class="k">Cost with tax</div><div class="v num">${hasCost(sh)?money(cost):'<span class="warn" style="font-size:18px;">Not added</span>'}</div></div><div class="tile"><div class="k">Market price</div><div class="v num">${m?money0(m):'<span class="muted" style="font-size:18px;">No price yet</span>'}</div></div><div class="tile"><div class="k">Best after fees</div><div class="v num ${bp?'up':''}">${bp?money0(bp.net)+' · '+esc(siteName(bp.k)):'<span class="muted" style="font-size:18px;">—</span>'}</div></div><div class="tile"><div class="k">${g!=null?'Gain':'Held'}</div><div class="v num ${g!=null?(g>=0?'up':'down'):''}">${g!=null?signed(g):(d!=null?plural(d,'day'):'—')}</div></div></div>`;
+    h+=`<div class="btn-row"><button class="btn btn-primary" onclick="openSellModal(${idq})">Mark sold</button><button class="btn btn-ghost" onclick="openEditModal(${idq})">Edit</button></div>`;
+    h+=`<div class="btn-row" style="margin-top:10px;"><button class="btn btn-ghost btn-sm" onclick="openPhotoModal(${idq})">Photo</button><button class="btn btn-ghost btn-sm" onclick="openCondModal(${idq})">Condition</button><button class="btn btn-danger btn-sm" onclick="delShoe(${idq})">Delete</button></div>`;
+    const ps=PRICE_KEYS.filter(k=>aprice(sh,k));
+    if(ps.length)h+=`<div class="sect-title">Prices you entered</div><div class="card" style="padding:4px 16px;">${ps.map(k=>`<div class="kv"><span>${esc(siteName(k))}</span><span class="num">${money0(aprice(sh,k))} → you keep ${money0(siteNet(k,aprice(sh,k)))}</span></div>`).join('')}</div>`;
+    h+=`<div class="sect-title">Details</div><div class="card" style="padding:4px 16px;"><div class="kv"><span>Bought</span><span>${esc(fmtDate(sh.pDate)||'—')}${d!=null?` · ${plural(d,'day')} ago`:''}</span></div><div class="kv"><span>Where</span><span>${esc(sh.loc||'—')}</span></div><div class="kv"><span>Paid</span><span class="num">${hasCost(sh)?money(sh.retail||sh.paid)+' + '+money(cost-(sh.retail||sh.paid))+' tax':'—'}</span></div></div>`;
+  }
+  if(sh.notes)h+=`<div class="sect-title">Notes</div><div class="notes">${esc(sh.notes)}</div>`;
+  el.innerHTML=h;
+}
+function delShoe(id){
+  const u=cu();if(!u)return;const sh=u.inventory.find(s=>s.id==id);if(!sh)return;
+  if(!confirm('Delete '+cleanName(sh)+' (size '+sh.size+') from "'+u.name+'"?\n\nThis can\'t be undone.'))return;
+  u.inventory=u.inventory.filter(s=>s.id!=id);if(openId===String(id))closeDetail(true);ss();renderAll();
+}
+function undoSale(id){
+  const u=cu();if(!u)return;const i=(u.sold||[]).findIndex(s=>s.id==id);if(i<0)return;const sh=u.sold[i];
+  if(!confirm(`Move ${cleanName(sh)} (size ${sh.size}) back to your inventory?\n\nThe sale record is removed.`))return;
+  const back=Object.assign({},sh);['salePrice','salePlat','saleDate','fees','ship','net','profit','pct'].forEach(k=>delete back[k]);
+  u.sold.splice(i,1);if(!u.inventory)u.inventory=[];u.inventory.push(back);
+  closeDetail(true);ss();renderAll();
 }
 
-function renderOpps(){
-  const sorted=inv().filter(hasNums).map(sh=>{const cost=tcost(sh),profit=bnet(sh)-cost,pct=Math.round((profit/cost)*100);return{...sh,profit,pct};}).sort((a,b)=>b.pct-a.pct).slice(0,4);
-  const el=document.getElementById('dash-opps');
-  if(!sorted.length){el.innerHTML='<div class="empty-state" style="padding:30px 0;"><div class="empty-text">Add inventory to see opportunities</div></div>';return;}
-  el.innerHTML=sorted.map(sh=>{const bp=bplat(sh);return`<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--gray2);">
-    <div><div style="font-size:13px;font-weight:600;">${sh.name.length>40?sh.name.slice(0,40)+'…':sh.name}</div><div style="font-size:12px;color:var(--gray5);margin-top:2px;">US ${sh.size} · Best on ${PLATS[bp.k].name}</div></div>
-    <div style="text-align:right;flex-shrink:0;margin-left:12px;"><div style="font-size:15px;font-weight:700;color:${sh.profit>=0?'var(--green)':'var(--red)'};">${sh.profit>=0?'+':''}$${Math.round(sh.profit)}</div><div style="font-size:12px;color:var(--gray5);">${sh.pct>=0?'+':''}${sh.pct}%</div></div>
-  </div>`;}).join('');
+// ── SELLING ──
+function renderSelling(){
+  const s=sld().slice().sort((x,y)=>String(y.saleDate||'').localeCompare(String(x.saleDate||'')));
+  const st=document.getElementById('sell-stats');if(!st)return;
+  const rev=s.reduce((t,x)=>t+(+x.salePrice||0),0),pr=s.reduce((t,x)=>t+saleProfit(x),0);
+  document.getElementById('sell-sub').textContent=plural(s.length,'sale');
+  st.innerHTML=`<div class="tile"><div class="k">Sold</div><div class="v num">${s.length}</div></div><div class="tile"><div class="k">Sales total</div><div class="v num">${money0(rev)}</div></div><div class="tile"><div class="k">Profit</div><div class="v num ${pr>=0?'up':'down'}">${s.length?signed(pr):'$0'}</div></div>`;
+  document.getElementById('sold-empty').style.display=s.length?'none':'block';
+  document.getElementById('sold-cards').innerHTML=s.map(sh=>{const p=saleProfit(sh);return`<div class="icard" role="button" tabindex="0" onclick="openDetail(${jsq(sh.id)},'sold')" onkeydown="if(event.key==='Enter')openDetail(${jsq(sh.id)},'sold')"><div class="thumb">${thumb(sh)}</div><div class="mid"><div class="nm">${esc(cleanName(sh))}</div><div class="meta">Size ${esc(sh.size)} · ${esc(siteName(sh.salePlat))} · ${esc(fmtDate(sh.saleDate))}</div></div><div class="rt"><div class="p num">${money0(sh.salePrice)}</div><div class="g num ${p>=0?'up':'down'}">${signed(p)}</div></div></div>`;}).join('');
 }
-
-function renderAlerts(){
-  const alerts=[];
-  inv().filter(hasNums).forEach(sh=>{
-    const cost=tcost(sh),{k,net}=bplat(sh),pct=((net-cost)/cost)*100;
-    const h=getH(sh),t7=h.length>=7?((h[h.length-1].p-h[h.length-7].p)/h[h.length-7].p*100):0;
-    if(pct>80)alerts.push({type:'a-sell',icon:'↑',text:`<strong>${sh.name.slice(0,34)}</strong> is up ${Math.round(pct)}% — prime sell window on ${PLATS[k].name}`});
-    else if(t7<-4)alerts.push({type:'a-warn',icon:'⚠',text:`<strong>${sh.name.slice(0,34)}</strong> dropped ${Math.abs(Math.round(t7))}% this week — consider selling`});
-    else if(t7>3)alerts.push({type:'a-info',icon:'ℹ',text:`<strong>${sh.name.slice(0,34)}</strong> gaining +${Math.round(t7)}% / 7d — hold for higher return`});
-  });
-  const el=document.getElementById('dash-alerts'),cnt=document.getElementById('alert-count');
-  if(cnt)cnt.textContent=alerts.length?alerts.length+' active':'';
-  el.innerHTML=alerts.length?alerts.slice(0,5).map(a=>`<div class="alert-item ${a.type}"><div style="font-size:16px;flex-shrink:0;">${a.icon}</div><div class="alert-text">${a.text}</div></div>`).join(''):'<div style="color:var(--gray5);font-size:13px;padding:8px 0;text-align:center;">Market looks stable — no alerts</div>';
-}
-
-function populateTargetShoes(){const sel=document.getElementById('tgt-shoe');sel.innerHTML=inv().map(sh=>`<option value="${sh.id}">${sh.name} (US ${sh.size})</option>`).join('');}
-function updateTgtLabel(){const t=document.getElementById('tgt-type').value;document.getElementById('tgt-lbl').textContent=t==='price'?'Target Price ($)':'Target Return %';document.getElementById('tgt-val').placeholder=t==='price'?'e.g. 500':'e.g. 50';}
-function saveTarget(){
-  const shId=document.getElementById('tgt-shoe').value,type=document.getElementById('tgt-type').value,val=parseFloat(document.getElementById('tgt-val').value);
-  if(!val){alert('Enter a target value.');return;}
-  const u=cu();if(!u)return;
-  if(!u.targets)u.targets=[];
-  u.targets=u.targets.filter(t=>t.sid!=shId);
-  u.targets.push({sid:shId,type,val});
-  ss();renderTgts();renderTgtAlerts();closeModal('target-modal');document.getElementById('tgt-val').value='';
-}
-function renderTgts(){
-  const el=document.getElementById('dash-targets'),t=tgts();
-  if(!t.length){el.innerHTML='<div style="color:var(--gray5);font-size:13px;padding:8px 0;text-align:center;">No targets set</div>';return;}
-  el.innerHTML=t.map(tg=>{
-    const sh=inv().find(s=>s.id==tg.sid);if(!sh)return'';
-    const bp=bplat(sh),curr=tg.type==='price'?bp.gross:Math.round(((bnet(sh)-tcost(sh))/tcost(sh))*100);
-    const hit=curr>=tg.val;
-    return`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--gray2);font-size:13px;">
-      <div><div style="font-weight:600;">${sh.name.length>28?sh.name.slice(0,28)+'…':sh.name}</div><div style="font-size:12px;color:var(--gray5);">Target: ${tg.type==='price'?'$'+tg.val:tg.val+'% return'}</div></div>
-      <div style="text-align:right;"><span class="badge ${hit?'badge-green':'badge-gray'}">${hit?'✓ HIT':'Pending'}</span><div style="font-size:12px;color:var(--gray5);margin-top:2px;">Now: ${tg.type==='price'?'$'+Math.round(curr):Math.round(curr)+'%'}</div></div>
-    </div>`;
-  }).join('');
-}
-function renderTgtAlerts(){
-  const hits=[];
-  tgts().forEach(tg=>{const sh=inv().find(s=>s.id==tg.sid);if(!sh)return;const bp=bplat(sh);const curr=tg.type==='price'?bp.gross:Math.round(((bnet(sh)-tcost(sh))/tcost(sh))*100);if(curr>=tg.val)hits.push({sh,tg,curr,bp});});
-  const el=document.getElementById('target-alerts');
-  el.innerHTML=hits.map(h=>`<div class="target-alert"><div class="target-alert-icon">🎯</div><div><strong>${h.sh.name}</strong> hit your ${h.tg.type==='price'?'$'+h.tg.val+' price':h.tg.val+'% return'} target! Now at ${h.tg.type==='price'?'$'+Math.round(h.curr):Math.round(h.curr)+'%'} on ${PLATS[h.bp.k].name}.</div></div>`).join('');
-}
-
 function openSellModal(id){
-  document.getElementById('sell-id').value=id;document.getElementById('sell-date').value=new Date().toISOString().slice(0,10);
-  const sh=inv().find(s=>s.id==id);if(sh){const bp=bplat(sh);document.getElementById('sell-price').value=bp.gross;document.getElementById('sell-plat').value=bp.k;}
-  openModal('sell-modal');
+  const sh=inv().find(s=>s.id==id);if(!sh)return;
+  document.getElementById('sell-id').value=id;
+  document.getElementById('sell-date').value=new Date().toISOString().slice(0,10);
+  document.getElementById('sell-name').textContent=cleanName(sh)+' · size '+sh.size;
+  const st=sset(),bp=bplat(sh);
+  document.getElementById('sell-plat').innerHTML=SITE_KEYS.map(k=>{const s=st.sites[k],parts=[];if(+s.fee||+s.proc)parts.push(((+s.fee||0)+(+s.proc||0))+'%');if(+s.fixed)parts.push('$'+s.fixed);if(+s.cash)parts.push(s.cash+'% cash-out');return`<option value="${k}">${esc(s.name)}${parts.length?' ('+esc(parts.join(' + '))+')':' (no fees)'}</option>`;}).join('');
+  document.getElementById('sell-plat').value=bp?bp.k:'ebay';
+  document.getElementById('sell-price').value=bp?bp.gross:'';
+  document.getElementById('sell-fees').value='';document.getElementById('sell-ship').value='';
+  sellPreview();openModal('sell-modal');
+}
+function sellFeeVal(){const v=document.getElementById('sell-fees').value;const sp=parseFloat(document.getElementById('sell-price').value)||0;return v===''?siteFees(document.getElementById('sell-plat').value,sp):Math.max(0,parseFloat(v)||0);}
+function sellPreview(){
+  const sp=parseFloat(document.getElementById('sell-price').value)||0,id=document.getElementById('sell-id').value,sh=inv().find(s=>s.id==id);
+  const fees=sellFeeVal(),ship=parseFloat(document.getElementById('sell-ship').value)||0;
+  const f=document.getElementById('sell-fees');if(f)f.placeholder=sp?'auto: '+siteFees(document.getElementById('sell-plat').value,sp).toFixed(2):'auto';
+  const box=document.getElementById('sell-prev');if(!box)return;
+  if(!sp||!sh){box.innerHTML='<span class="muted">Enter the sale price to see what you keep.</span>';return;}
+  const keep=sp-fees-ship,profit=keep-tcost(sh);
+  box.innerHTML=`<div class="kv"><span>You keep after fees and shipping</span><span class="num">${money(keep)}</span></div><div class="kv"><span>Cost with tax</span><span class="num">${hasCost(sh)?money(tcost(sh)):'not added'}</span></div><div class="kv"><span>Profit</span><span class="num ${profit>=0?'up':'down'}" style="font-weight:800;">${hasCost(sh)?signed(profit):'—'}</span></div>`;
 }
 function confirmSell(){
   const id=document.getElementById('sell-id').value,sp=parseFloat(document.getElementById('sell-price').value),plat=document.getElementById('sell-plat').value,sdate=document.getElementById('sell-date').value;
-  if(!sp){alert('Enter sale price.');return;}
+  if(!sp){alert('Enter the sale price.');return;}
   const u=cu();if(!u)return;
   const idx=u.inventory.findIndex(s=>s.id==id);if(idx<0)return;
-  const sh=u.inventory[idx],fee=PLATS[plat]?.fee||0,net=Math.round(sp*(1-fee)),cost=tcost(sh),profit=Math.round(net-cost),pct=Math.round((profit/cost)*100);
+  const sh=u.inventory[idx],fees=Math.round(sellFeeVal()*100)/100,ship=Math.round((parseFloat((document.getElementById('sell-ship')||{}).value)||0)*100)/100;
+  const net=Math.round((sp-fees)*100)/100,cost=tcost(sh),profit=Math.round((net-ship-cost)*100)/100,pct=cost?Math.round(profit/cost*100):0;
   if(!u.sold)u.sold=[];
-  u.sold.push({...sh,salePrice:sp,salePlat:plat,saleDate:sdate,net,profit,pct});
-  u.inventory.splice(idx,1);ss();renderAll();renderSold();closeModal('sell-modal');
+  u.sold.push({...sh,salePrice:sp,salePlat:plat,saleDate:sdate,fees,ship,net,profit,pct});
+  u.inventory.splice(idx,1);
+  if(openId===String(id))closeDetail(true);
+  ss();closeModal('sell-modal');renderAll();
 }
-function renderSold(){
-  const s=sld();
-  document.getElementById('sold-count').textContent=s.length;
-  document.getElementById('sold-rev').textContent='$'+s.reduce((a,sh)=>a+sh.salePrice,0).toLocaleString();
-  const tp=s.reduce((a,sh)=>a+sh.profit,0);const pe=document.getElementById('sold-profit');pe.textContent=(tp>=0?'+':'')+'$'+Math.abs(tp).toLocaleString();pe.className='stat-value '+(tp>=0?'stat-up':'stat-down');
-  const tbody=document.getElementById('sold-tbody'),empty=document.getElementById('sold-empty'),wrap=document.getElementById('sold-wrap');
-  if(!s.length){wrap.style.display='none';empty.style.display='block';return;}
-  wrap.style.display='';empty.style.display='none';
-  tbody.innerHTML=s.map(sh=>`<tr>
-    <td><div class="shoe-name-cell">${sh.name}</div><div class="shoe-sub">${sh.brand}</div></td>
-    <td><span class="size-badge">US ${sh.size}</span></td>
-    <td>$${tcost(sh).toFixed(2)}</td>
-    <td style="font-weight:600;">$${sh.salePrice}</td>
-    <td>${PLATS[sh.salePlat]?.name||sh.salePlat||'—'}</td>
-    <td>${sh.saleDate||'—'}</td>
-    <td><span class="profit-badge ${sh.profit>=0?'profit-pos':'profit-neg'}">${sh.profit>=0?'+':''}$${sh.profit}</span></td>
-    <td><span class="badge ${sh.pct>=0?'badge-green':'badge-red'}">${sh.pct>=0?'+':''}${sh.pct}%</span></td>
-  </tr>`).join('');
+function openCondModal(id){document.getElementById('cond-id').value=id;document.getElementById('cond-title').textContent='Condition';const sh=inv().find(s=>s.id==id);if(sh)document.getElementById('cond-val').value=sh.cond||'DS';openModal('cond-modal');}
+function saveCondition(){
+  const id=document.getElementById('cond-id').value,cond=document.getElementById('cond-val').value;const u=cu();if(!u)return;
+  if(id==='__bulk__'){(u.inventory||[]).forEach(x=>{if(sel.has(String(x.id)))x.cond=cond;});sel.clear();}
+  else{const sh=u.inventory.find(s=>s.id==id);if(sh)sh.cond=cond;}
+  ss();renderAll();closeModal('cond-modal');
 }
 
-function openCondModal(id){document.getElementById('cond-id').value=id;const sh=inv().find(s=>s.id==id);if(sh)document.getElementById('cond-val').value=sh.cond||'DS';openModal('cond-modal');}
-function saveCondition(){const id=document.getElementById('cond-id').value,cond=document.getElementById('cond-val').value;const u=cu();if(!u)return;const sh=u.inventory.find(s=>s.id==id);if(sh)sh.cond=cond;ss();renderAll();closeModal('cond-modal');}
+// ── INSIGHTS ──
+function renderInsights(){
+  const el=document.getElementById('ins-body');if(!el)return;
+  const a=inv(),s=sld();
+  if(!a.length&&!s.length){el.innerHTML='<div class="empty"><div class="e-ic">📊</div>Add some pairs and this fills in.</div>';return;}
+  const cost=a.reduce((t,x)=>t+tcost(x),0),withCost=a.filter(hasCost);
+  const top=withCost.slice().sort((x,y)=>tcost(y)-tcost(x))[0];
+  const bars=(obj,fmt)=>{const ks=Object.keys(obj).sort((x,y)=>obj[y]-obj[x]).slice(0,8),mx=Math.max(1,...ks.map(k=>obj[k]));return`<div class="bars">${ks.map(k=>`<div class="bar-row"><span class="lab">${esc(k)}</span><span class="bar-track"><span class="bar-fill" style="display:block;width:${Math.round(obj[k]/mx*100)}%"></span></span><span class="num">${fmt(obj[k])}</span></div>`).join('')}</div>`;};
+  const byBrand={},bySize={};a.forEach(x=>{const b=x.brand||'Other';byBrand[b]=(byBrand[b]||0)+tcost(x);const z='Size '+x.size;bySize[z]=(bySize[z]||0)+1;});
+  let h=`<div class="ins-grid"><div class="card"><div class="sect-title" style="margin-top:0;">Money tied up</div><div style="font-size:34px;font-weight:800;" class="num">${money(cost)}</div><div class="hint" style="margin-bottom:8px;">in ${plural(a.length,'unsold pair')}</div>`+
+    `<div class="kv"><span>Average cost</span><span class="num">${money(withCost.length?withCost.reduce((t,x)=>t+tcost(x),0)/withCost.length:0)}</span></div>`+
+    (top?`<div class="kv"><span>Most expensive</span><span style="text-align:right;">${esc(cleanName(top))} · ${money0(tcost(top))}</span></div>`:'')+
+    `<div class="kv"><span>Held over a year</span><span>${plural(a.filter(x=>(hdays(x)||0)>=365).length,'pair')}</span></div></div>`;
+  if(s.length){
+    const yr=String(new Date().getFullYear()),py=s.filter(x=>(x.saleDate||'').startsWith(yr));
+    const days=s.map(x=>hdays(x,x.saleDate)).filter(x=>x!=null),bySite={},cnt={};
+    s.forEach(x=>{const k=siteName(x.salePlat);bySite[k]=(bySite[k]||0)+saleProfit(x);cnt[k]=(cnt[k]||0)+1;});
+    h+=`<div class="card"><div class="sect-title" style="margin-top:0;">Sales</div><div class="kv"><span>Profit, all time</span><span class="num">${signed(s.reduce((t,x)=>t+saleProfit(x),0))}</span></div><div class="kv"><span>Profit in ${yr}</span><span class="num">${signed(py.reduce((t,x)=>t+saleProfit(x),0))}</span></div><div class="kv"><span>Average profit per sale</span><span class="num">${signed(s.reduce((t,x)=>t+saleProfit(x),0)/s.length)}</span></div>${days.length?`<div class="kv"><span>Average days to sell</span><span>${Math.round(days.reduce((t,x)=>t+x,0)/days.length)}</span></div>`:''}<div class="kv"><span>Share of pairs sold</span><span>${Math.round(s.length/(s.length+a.length)*100)}%</span></div><div class="sect-title">Profit by site</div>${bars(bySite,v=>signed(v))}</div>`;
+  }else h+=`<div class="card"><div class="sect-title" style="margin-top:0;">Sales</div><div class="hint">No sales yet. Once you mark pairs sold, profit, days to sell and your best sites show here.</div></div>`;
+  h+=`<div class="card"><div class="sect-title" style="margin-top:0;">Cost by brand</div>${bars(byBrand,v=>money0(v))}</div>`;
+  h+=`<div class="card"><div class="sect-title" style="margin-top:0;">Pairs by size</div>${bars(bySize,v=>String(v))}</div>`;
+  const oldest=a.filter(x=>hdays(x)!=null).sort((x,y)=>hdays(y)-hdays(x)).slice(0,5);
+  if(oldest.length)h+=`<div class="card"><div class="sect-title" style="margin-top:0;">Held longest</div>${oldest.map(x=>`<button class="need" style="min-height:56px;padding:8px 2px;" onclick="openFrom('inv',${jsq(x.id)})"><span style="min-width:0;"><div class="t" style="font-size:16px;">${esc(cleanName(x))}</div><div class="s">Size ${esc(x.size)} · since ${esc(fmtDate(x.pDate))}</div></span><span style="margin-left:auto;white-space:nowrap;">${plural(hdays(x),'day')}</span></button>`).join('')}<div class="hint" style="margin-top:6px;">Uses each pair's purchase date. Pairs added from your box photos have the release date there.</div></div>`;
+  el.innerHTML=h+'</div>';
+}
 
-function showTaxPreview(){const r=parseFloat(document.getElementById('f-paid').value)||0;const tax=Math.round(r*TAX*100)/100;document.getElementById('tax-amt').textContent='$'+tax.toFixed(2);document.getElementById('total-cost').textContent='$'+(r+tax).toFixed(2);document.getElementById('tax-preview').style.display=r>0?'block':'none';}
-function openAddModal(){document.getElementById('f-date').value=new Date().toISOString().slice(0,10);openModal('add-modal');}
+// ── SETTINGS ──
+function renderSettings(){
+  const el=document.getElementById('set-body');if(!el)return;
+  const st=sset(),ex=200;
+  const inp=(k,f,v)=>`<input class="form-input num" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(v)}" aria-label="${esc(st.sites[k].name+' '+f)}" onchange="setFee('${k}','${f}',this.value)">`;
+  el.innerHTML=`<div class="card"><div class="sect-title" style="margin-top:0;">Selling fees</div><p class="hint" style="margin-bottom:10px;">Used for "you keep", gain and profit. StockX, GOAT and eBay start from their fees as checked on Dec 4, 2026; Flight Club's is the old app's number. Change any of them to match your seller level.</p>
+    <div style="overflow-x:auto;"><table class="fee-tbl"><thead><tr><th>Site</th><th>Fee %</th><th>Processing %</th><th>Fixed $</th><th>Cash-out %</th></tr></thead><tbody>${SITE_KEYS.filter(k=>k!=='local').map(k=>`<tr><td>${esc(st.sites[k].name)}</td><td>${inp(k,'fee',st.sites[k].fee)}</td><td>${inp(k,'proc',st.sites[k].proc)}</td><td>${inp(k,'fixed',st.sites[k].fixed)}</td><td>${inp(k,'cash',st.sites[k].cash)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="hint" id="fee-example" style="margin-top:10px;">On a $${ex} sale you keep: ${SITE_KEYS.filter(k=>k!=='local').map(k=>esc(st.sites[k].name)+' '+money(siteNet(k,ex))).join(' · ')}</p>
+    <div class="btn-row"><button class="btn btn-ghost btn-sm" onclick="resetFees()">Reset to starting fees</button></div></div>
+  <div class="card"><div class="sect-title" style="margin-top:0;">Sales tax</div><div class="form-group" style="max-width:220px;"><label class="form-label" for="set-tax">Tax rate %</label><input class="form-input num" id="set-tax" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(st.tax)}" onchange="setTax(this.value)"></div><p class="hint" style="margin-top:8px;">Added to what you pay when you add a pair. Pairs you already have keep the tax saved with them.</p></div>
+  <div class="card"><div class="sect-title" style="margin-top:0;">Account</div><div id="acct-email" class="hint" style="font-size:16px;color:var(--gray8);overflow-wrap:anywhere;"></div>
+    <div class="acct-row"><button class="btn btn-primary btn-sm" id="acct-signin" onclick="signIn()" style="display:none;">Sign in with Google</button><button class="btn btn-ghost btn-sm" id="acct-retry" onclick="retryCloud()" style="display:none;">Try syncing again</button><button class="btn btn-ghost btn-sm" id="acct-rules" onclick="openRules()" style="display:none;">Lock the database</button><button class="btn btn-ghost btn-sm" id="acct-signout" onclick="signOut()" style="display:none;">Sign out</button></div></div>
+  <div class="card"><div class="sect-title" style="margin-top:0;">Profiles</div><div id="drawer-users"></div><p class="hint">Each device remembers which profile it shows.</p></div>
+  <div class="card"><div class="sect-title" style="margin-top:0;">Your data</div><div class="acct-row"><button class="btn btn-ghost btn-sm" onclick="openBackups()">Backups and restore</button><button class="btn btn-ghost btn-sm" onclick="exportCSV('inventory')">Export inventory CSV</button><button class="btn btn-ghost btn-sm" onclick="exportCSV('sold')">Export sales CSV</button><button class="btn btn-ghost btn-sm" onclick="pickCSV()">Import a CSV file</button></div><p class="hint" style="margin-top:10px;">Version ${esc(SV_BUILD)}${SV_ENV==='test'?' · test copy':''}</p></div>`;
+  renderProfiles();updateAcct();
+}
+function setFee(k,f,v){const u=cu();if(!u)return;u.settings=u.settings||{};u.settings.sites=u.settings.sites||{};const s=u.settings.sites[k]=u.settings.sites[k]||{};s[f]=Math.max(0,Math.min(f==='fixed'?1000:100,parseFloat(v)||0));ss();renderSettings();renderAll();}
+function resetFees(){const u=cu();if(!u)return;if(!confirm('Put every site back to the starting fees?'))return;u.settings=Object.assign({},u.settings||{});delete u.settings.sites;ss();renderSettings();renderAll();}
+function setTax(v){const u=cu();if(!u)return;u.settings=u.settings||{};u.settings.tax=Math.max(0,Math.min(25,parseFloat(v)||0));ss();renderSettings();}
+function renderProfiles(){
+  const el=document.getElementById('drawer-users');if(!el)return;
+  el.innerHTML=users.map(u=>`<button class="prof ${u.id===curId?'active':''}" onclick="switchUser(${jsq(u.id)})"><span class="u-av" style="background:${esc(u.color||'#1d4ed8')}">${esc((u.name||'?')[0].toUpperCase())}</span><span><b>${esc(u.name)}</b><div class="hint">${plural((u.inventory||[]).length,'pair')} · ${(u.sold||[]).length} sold</div></span></button>`).join('')+`<button class="btn btn-ghost btn-sm" onclick="openModal('user-modal')">Add a profile</button>`;
+}
+function renderDrawer(){renderProfiles();}
+function updateHdr(){const n=document.getElementById('nav-acct');if(n)n.textContent=me?me.email:'';}
+function switchUser(id){curId=id;sel.clear();closeDetail(true);ss();renderAll();}
+function pickColor(el,c){selColor=c;document.querySelectorAll('#color-picker>div').forEach(d=>d.style.border='3px solid transparent');el.style.border=`3px solid ${c}`;}
+function addUser(){const name=document.getElementById('nu-name').value.trim();if(!name){alert('Enter a name.');return;}const u={id:'u_'+Date.now(),name,color:selColor,inventory:[],sold:[],targets:[]};users.push(u);curId=u.id;ss();renderAll();closeModal('user-modal');document.getElementById('nu-name').value='';}
+
+// ── ADDING A PAIR BY HAND ──
+function taxLabels(){document.querySelectorAll('.tax-pct').forEach(e=>{e.textContent=sset().tax;});}
+function showTaxPreview(){taxLabels();const r=parseFloat(document.getElementById('f-paid').value)||0;const tax=Math.round(r*taxRate()*100)/100;document.getElementById('tax-amt').textContent='$'+tax.toFixed(2);document.getElementById('total-cost').textContent='$'+(r+tax).toFixed(2);document.getElementById('tax-preview').style.display=r>0?'block':'none';}
+function openAddModal(){document.getElementById('f-date').value=new Date().toISOString().slice(0,10);showTaxPreview();openModal('add-modal');}
 function submitAddShoe(){
-  const name=document.getElementById('f-name').value.trim(),retail=parseFloat(document.getElementById('f-paid').value),size=parseFloat(document.getElementById('f-size').value);
-  if(!name||!retail||!size){alert('Please fill in Name, Size, and Price.');return;}
-  const tax=Math.round(retail*TAX*100)/100,base=retail*(1.5+Math.random()*0.8);
-  addShoe({name,sku:document.getElementById('f-sku').value.trim(),colorway:document.getElementById('f-colorway').value.trim(),size,cond:document.getElementById('f-condition').value,brand:document.getElementById('f-brand').value,retail,tax,pDate:document.getElementById('f-date').value,loc:document.getElementById('f-loc').value,notes:document.getElementById('f-notes').value,photo:'',
-    prices:{stockx:parseFloat(document.getElementById('f-stockx').value)||Math.round(base),goat:parseFloat(document.getElementById('f-goat').value)||Math.round(base*0.97),flightclub:parseFloat(document.getElementById('f-fc').value)||Math.round(base*1.04),ebay:parseFloat(document.getElementById('f-ebay').value)||Math.round(base*0.93)}
-  });
-  closeModal('add-modal');['f-name','f-sku','f-colorway','f-size','f-paid','f-stockx','f-goat','f-fc','f-ebay','f-notes'].forEach(id=>{document.getElementById(id).value='';});document.getElementById('tax-preview').style.display='none';
+  const name=document.getElementById('f-name').value.trim(),retail=parseFloat(document.getElementById('f-paid').value)||0,size=parseFloat(document.getElementById('f-size').value);
+  if(!name||!size){alert('Please fill in the name and size.');return;}
+  const tax=Math.round(retail*taxRate()*100)/100,pv=id=>parseFloat(document.getElementById(id).value)||0;
+  const id=addShoe({name,sku:document.getElementById('f-sku').value.trim(),colorway:document.getElementById('f-colorway').value.trim(),size,cond:document.getElementById('f-condition').value,brand:document.getElementById('f-brand').value,retail,tax,pDate:document.getElementById('f-date').value,loc:document.getElementById('f-loc').value,notes:document.getElementById('f-notes').value,photo:'',
+    prices:{stockx:pv('f-stockx'),goat:pv('f-goat'),flightclub:pv('f-fc'),ebay:pv('f-ebay')}});
+  closeModal('add-modal');['f-name','f-sku','f-colorway','f-size','f-paid','f-stockx','f-goat','f-fc','f-ebay','f-notes'].forEach(i=>{document.getElementById(i).value='';});document.getElementById('tax-preview').style.display='none';
+  if(id!=null){nav('inventory');openDetail(id,'inv');}
 }
+// No made-up prices or history: a pair without a price simply shows "No price yet".
+let _lastId=0;
+function newId(){let t=Date.now();if(t<=_lastId)t=_lastId+1;_lastId=t;return t;}
 function addShoe(data){
-  const u=cu();if(!u)return;
-  const base=(data.retail||150)*(1.5+Math.random()*0.8);
-  const sh={id:Date.now()+Math.random(),...data,cond:data.cond||'DS',prices:data.prices||{stockx:Math.round(base),goat:Math.round(base*0.97),flightclub:Math.round(base*1.04),ebay:Math.round(base*0.93)},hist:genH(data.prices?.stockx||Math.round(base),90,(Math.random()-.4)*4)};
+  const u=cu();if(!u)return null;
+  const sh=Object.assign({id:newId()},data,{cond:data.cond||'DS',prices:data.prices||{stockx:0,goat:0,flightclub:0,ebay:0},hist:data.hist||[]});
   if(!u.inventory)u.inventory=[];u.inventory.push(sh);ss();renderAll();return sh.id;
 }
-function delShoe(id){const u=cu();if(!u)return;const sh=u.inventory.find(s=>s.id==id);if(!sh)return;
-  if(!confirm('Delete '+sh.name+' (size '+sh.size+') from "'+u.name+'"?\n\nThis can\'t be undone.'))return;
-  u.inventory=u.inventory.filter(s=>s.id!=id);ss();renderAll();}
-
 function openLB(url){document.getElementById('lb-img').src=url;openModal('lightbox');}
-
-function renderMarket(){
-  const grid=document.getElementById('market-grid');
-  grid.innerHTML=Object.entries(PLATS).map(([k,plat])=>{
-    const items=[...inv()].sort((a,b)=>b.prices[k]-a.prices[k]).slice(0,5);
-    return`<div class="plat-card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;"><div style="font-size:14px;font-weight:700;color:${plat.color};">${plat.name}</div><div style="font-size:12px;color:var(--gray5);">Fee: ${Math.round(plat.fee*100)}%</div></div>
-    ${!items.length?'<div style="color:var(--gray5);font-size:13px;">No inventory</div>':items.map(sh=>{const adj=aprice(sh,k),net=Math.round(adj*(1-plat.fee)),profit=net-tcost(sh);const h=sh.hist,t7=h&&h.length>=7?((h[h.length-1].p-h[h.length-7].p)/h[h.length-7].p*100):0;return`<div class="market-row"><div style="color:var(--gray7);font-size:13px;">${sh.name.length>26?sh.name.slice(0,26)+'…':sh.name}</div><div style="display:flex;gap:8px;align-items:center;"><span style="font-weight:600;">$${adj}</span><span style="font-size:12px;color:${profit>=0?'var(--green)':'var(--red)'};">${profit>=0?'+':''}$${profit}</span><span style="font-size:11px;color:${t7>=0?'var(--green)':'var(--red)'};">${t7>=0?'↑':'↓'}</span></div></div>`;}).join('')}
-    </div>`;
-  }).join('');
-}
-
-function renderHistView(){const sel=document.getElementById('history-select'),cur=sel.value;sel.innerHTML='<option value="">Select a shoe…</option>'+inv().map(sh=>`<option value="${sh.id}" ${sh.id==cur?'selected':''}>${sh.name} (US ${sh.size})</option>`).join('');if(cur)updateHistoryChart();}
-function setRange(d,btn){timeRange=d;document.querySelectorAll('.time-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');updateHistoryChart();}
-function updateHistoryChart(){
-  const id=document.getElementById('history-select').value,sh=inv().find(s=>s.id==id),statsEl=document.getElementById('history-stats');
-  if(!sh){statsEl.style.display='none';return;}
-  const hist=getH(sh).slice(-timeRange),labels=hist.map(p=>p.dt?p.dt.slice(5):'');
-  const sxD=hist.map(p=>Math.round(p.p)),gtD=hist.map(p=>Math.round(p.p*0.97+(Math.random()-.5)*8)),fcD=hist.map(p=>Math.round(p.p*1.04+(Math.random()-.5)*6)),ebD=hist.map(p=>Math.round(p.p*0.93+(Math.random()-.5)*10));
-  if(hChart)hChart.destroy();
-  hChart=new Chart(document.getElementById('historyChart').getContext('2d'),{type:'line',data:{labels,datasets:[
-    {label:'StockX',data:sxD,borderColor:'#00b894',backgroundColor:'rgba(0,184,148,0.05)',tension:0.3,borderWidth:2,pointRadius:0,pointHoverRadius:4},
-    {label:'GOAT',data:gtD,borderColor:'#4c8fc9',backgroundColor:'rgba(76,143,201,0.05)',tension:0.3,borderWidth:2,pointRadius:0,pointHoverRadius:4,borderDash:[4,2]},
-    {label:'Flight Club',data:fcD,borderColor:'#b8860b',backgroundColor:'rgba(184,134,11,0.05)',tension:0.3,borderWidth:2,pointRadius:0,pointHoverRadius:4,borderDash:[8,3]},
-    {label:'eBay',data:ebD,borderColor:'#9b59b6',backgroundColor:'rgba(155,89,182,0.05)',tension:0.3,borderWidth:2,pointRadius:0,pointHoverRadius:4,borderDash:[2,2]},
-  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,backgroundColor:'#fff',borderColor:'#e5e7eb',borderWidth:1,titleColor:'#374151',bodyColor:'#6b7280',padding:10,callbacks:{label:c=>` ${c.dataset.label}: $${c.parsed.y}`}}},scales:{x:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#9ca3af',font:{size:11},maxTicksLimit:8}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#9ca3af',font:{size:11},callback:v=>'$'+v}}}}});
-  const ath=Math.max(...sxD),chg=Math.round(((sxD[sxD.length-1]-sxD[0])/sxD[0])*100);
-  document.getElementById('hs-ath').textContent='$'+ath;
-  const ce=document.getElementById('hs-chg');ce.textContent=(chg>=0?'+':'')+chg+'%';ce.style.color=chg>=0?'var(--green)':'var(--red)';
-  document.getElementById('hs-best').textContent=PLATS[bplat(sh).k].name;
-  const rising=sxD[sxD.length-1]>sxD[sxD.length-Math.min(7,sxD.length)];const te=document.getElementById('hs-trend');te.textContent=rising?'↑ Rising':'↓ Falling';te.style.color=rising?'var(--green)':'var(--red)';
-  statsEl.style.display='block';
-}
-
-function refreshRecs(){document.getElementById('recs-loading').style.display='block';document.getElementById('recs-container').style.display='none';setTimeout(()=>{document.getElementById('recs-loading').style.display='none';document.getElementById('recs-container').style.display='';renderRecs();},700);}
-function renderRecs(){
-  const empty=document.getElementById('recs-empty'),cont=document.getElementById('recs-container'),inventory=inv();
-  if(!inventory.length){empty.style.display='block';cont.innerHTML='';return;}empty.style.display='none';
-  const scored=inventory.filter(hasNums).map(sh=>{
-    const cost=tcost(sh),net=bnet(sh),profit=net-cost,pct=(profit/cost)*100,bp=bplat(sh),h=getH(sh),days=hdays(sh);
-    const t14=h.length>=14?((h[h.length-1].p-h[h.length-14].p)/h[h.length-14].p*100):0;
-    const t30=h.length>=30?((h[h.length-1].p-h[h.length-30].p)/h[h.length-30].p*100):0;
-    let score=50;
-    if(pct>100)score+=30;else if(pct>50)score+=20;else if(pct>20)score+=10;
-    if(t14>3)score-=10;if(t14<-3)score+=15;if(t30<-5)score+=10;if(pct<0)score-=20;
-    if(days<30)score-=10;else if(days>730)score+=20;else if(days>365)score+=10;else if(days>180)score+=5;
-    score=Math.min(99,Math.max(1,score));
-    let action,why,timing;
-    if(score>=70){action='SELL NOW';timing='Within 7 days';why=`${Math.round(pct)}% return on ${PLATS[bp.k].name}. ${t14<0?'Price trending down — act now. ':''}Held ${days} days.`;}
-    else if(score>=50){action='SELL SOON';timing='Next 2–4 weeks';why=`${Math.round(pct)}% profit available. ${t14>0?'Prices rising — hold a bit or lock in gains.':'Market stable.'} Held ${days} days.`;}
-    else if(pct<5){action='HOLD';timing='Re-evaluate in 30 days';why=`Slim margin right now. Hold for a catalyst. Held ${days} days.`;}
-    else{action='WATCH';timing='Monitor weekly';why=`${Math.round(pct)}% gain available. ${t14>2?'Prices rising — hold for peak.':'Market mixed.'} ${days<30?'Too early to sell (<30 days).':''}`;}
-    return{sh,score,profit:Math.round(profit),pct:Math.round(pct),bp,action,why,timing,t14:Math.round(t14*10)/10,days};
-  }).sort((a,b)=>b.score-a.score);
-  cont.innerHTML=scored.map(r=>{const tier=r.score>=70?'high':r.score>=50?'med':'low',urgent=r.score>=70;
-    return`<div class="rec-card ${urgent?'urgent':''}">
-      <div class="score-ring ${tier}"><div class="score-num">${r.score}</div><div class="score-lbl">score</div></div>
-      <div>
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;flex-wrap:wrap;"><div style="font-size:15px;font-weight:700;">${r.sh.name}</div><span class="sig ${urgent?'sig-sell':r.score>=50?'sig-sell':'sig-hold'}">${r.action}</span><span style="font-size:12px;color:var(--gray5);">${r.days}d held</span></div>
-        <div style="font-size:13px;color:var(--gray6);line-height:1.5;">${r.why}</div>
-        <div style="font-size:13px;color:var(--accent);margin-top:5px;font-weight:500;">→ ${PLATS[r.bp.k].name} · Ask: $${r.bp.gross} · Net: $${r.bp.net} · ${r.timing}</div>
-        <div style="font-size:12px;color:var(--gray5);margin-top:3px;">US ${r.sh.size} · ${r.sh.cond} · 14d trend: <span style="color:${r.t14>=0?'var(--green)':'var(--red)'};">${r.t14>=0?'+':''}${r.t14}%</span></div>
-      </div>
-      <div class="rec-right" style="text-align:right;"><div style="font-size:22px;font-weight:800;color:${r.profit>=0?'var(--green)':'var(--red)'};">${r.profit>=0?'+':''}$${r.profit}</div><div style="font-size:12px;color:var(--gray5);">${r.pct>=0?'+':''}${r.pct}%</div></div>
-    </div>`;
-  }).join('');
-}
-
-function renderReports(){
-  // Inventory report
-  const invSearch=(document.getElementById('rep-inv-search')?.value||'').toLowerCase();
-  const invBrand=document.getElementById('rep-inv-brand')?.value||'';
-  const invCond=document.getElementById('rep-inv-cond')?.value||'';
-  const repInvCols=['name','brand','size','cond','pDate','retail','cost','stockx','goat','fc','ebay','profit'];
-
-  let filtInv=inv().filter(sh=>{
-    if(invSearch&&!(sh.name||'').toLowerCase().includes(invSearch)&&!(sh.brand||'').toLowerCase().includes(invSearch))return false;
-    if(invBrand&&sh.brand!==invBrand)return false;
-    if(invCond&&sh.cond!==invCond)return false;
-    return true;
-  });
-  filtInv.sort((a,b)=>{
-    const col=repSort.inv.col,dir=repSort.inv.dir;
-    const getV=sh=>{const cost=tcost(sh),profit=bnet(sh)-cost;switch(col){case'name':return(sh.name||'').toLowerCase();case'brand':return(sh.brand||'').toLowerCase();case'size':return sh.size||0;case'cond':return['DS','VNDS','9/10','8/10','7/10'].indexOf(sh.cond||'DS');case'pDate':return sh.pDate||'';case'retail':return sh.retail||0;case'cost':return cost;case'stockx':return aprice(sh,'stockx');case'goat':return aprice(sh,'goat');case'fc':return aprice(sh,'flightclub');case'ebay':return aprice(sh,'ebay');case'profit':return profit;default:return 0;}};
-    const av=getV(a),bv=getV(b),r=typeof av==='string'?av.localeCompare(bv):av-bv;
-    return dir==='asc'?r:-r;
-  });
-  updateSortIcons('rsi-',repSort.inv.col,repSort.inv.dir,repInvCols);
-  const invCnt=document.getElementById('rep-inv-count');
-  if(invCnt)invCnt.textContent=filtInv.length!==inv().length?`${filtInv.length} of ${inv().length}`:`${inv().length} shoes`;
-  document.getElementById('rep-inv').innerHTML=filtInv.map(sh=>{const cost=tcost(sh),profit=bnet(sh)-cost;return`<tr><td>${sh.name}</td><td>${sh.brand}</td><td>US ${sh.size}</td><td>${sh.cond||'DS'}</td><td>${sh.pDate||'—'}</td><td>$${sh.retail||0}</td><td>$${sh.tax?.toFixed(2)||'—'}</td><td>$${cost.toFixed(2)}</td><td>$${aprice(sh,'stockx')}</td><td>$${aprice(sh,'goat')}</td><td>$${aprice(sh,'flightclub')}</td><td>$${aprice(sh,'ebay')}</td><td><strong style="color:${profit>=0?'var(--green)':'var(--red)'};">${profit>=0?'+':''}$${Math.round(profit)}</strong></td></tr>`;}).join('');
-
-  // Sold report
-  const soldSearch=(document.getElementById('rep-sold-search')?.value||'').toLowerCase();
-  const soldPlat=document.getElementById('rep-sold-plat')?.value||'';
-  const repSoldCols=['name','brand','size','cond','pDate','cost','saleDate','salePlat','salePrice','profit','pct'];
-
-  let filtSold=sld().filter(sh=>{
-    if(soldSearch&&!(sh.name||'').toLowerCase().includes(soldSearch))return false;
-    if(soldPlat&&sh.salePlat!==soldPlat)return false;
-    return true;
-  });
-  filtSold.sort((a,b)=>{
-    const col=repSort.sold.col,dir=repSort.sold.dir;
-    const getV=sh=>{switch(col){case'name':return(sh.name||'').toLowerCase();case'brand':return(sh.brand||'').toLowerCase();case'size':return sh.size||0;case'cond':return sh.cond||'';case'pDate':return sh.pDate||'';case'cost':return tcost(sh);case'saleDate':return sh.saleDate||'';case'salePlat':return PLATS[sh.salePlat]?.name||'';case'salePrice':return sh.salePrice||0;case'profit':return sh.profit||0;case'pct':return sh.pct||0;default:return 0;}};
-    const av=getV(a),bv=getV(b),r=typeof av==='string'?av.localeCompare(bv):av-bv;
-    return dir==='asc'?r:-r;
-  });
-  updateSortIcons('rss-',repSort.sold.col,repSort.sold.dir,repSoldCols);
-  const soldCnt=document.getElementById('rep-sold-count');
-  if(soldCnt)soldCnt.textContent=filtSold.length!==sld().length?`${filtSold.length} of ${sld().length}`:`${sld().length} sold`;
-  document.getElementById('rep-sold').innerHTML=filtSold.map(sh=>{const cost=tcost(sh);return`<tr><td>${sh.name}</td><td>${sh.brand}</td><td>US ${sh.size}</td><td>${sh.cond||'DS'}</td><td>${sh.pDate||'—'}</td><td>$${cost.toFixed(2)}</td><td>${sh.saleDate||'—'}</td><td>${PLATS[sh.salePlat]?.name||sh.salePlat||'—'}</td><td>$${sh.salePrice}</td><td><strong style="color:${sh.profit>=0?'var(--green)':'var(--red)'};">${sh.profit>=0?'+':''}$${sh.profit}</strong></td><td>${sh.pct>=0?'+':''}${sh.pct}%</td></tr>`;}).join('');
-}
+function csvCell(v){v=v==null?'':String(v);return/[",\n\r]/.test(v)||/^[=+\-@]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
 function exportCSV(type){
-  let rows=[],fn='';
-  if(type==='inventory'){fn='SoleVault_Inventory.csv';rows=[['Shoe','Brand','Size','Condition','Purchase Date','Retail','Tax','Total Cost','StockX','GOAT','Flight Club','eBay','Best Net Profit']];inv().forEach(sh=>{const cost=tcost(sh);rows.push([`"${sh.name}"`,sh.brand,sh.size,sh.cond,sh.pDate||'',sh.retail||0,sh.tax?.toFixed(2)||0,cost.toFixed(2),aprice(sh,'stockx'),aprice(sh,'goat'),aprice(sh,'flightclub'),aprice(sh,'ebay'),Math.round(bnet(sh)-cost)]);});}
-  else{fn='SoleVault_Sold.csv';rows=[['Shoe','Brand','Size','Condition','Purchase Date','Total Cost','Sale Date','Platform','Sale Price','Net Profit','Return %']];sld().forEach(sh=>{rows.push([`"${sh.name}"`,sh.brand,sh.size,sh.cond,sh.pDate||'',tcost(sh).toFixed(2),sh.saleDate||'',PLATS[sh.salePlat]?.name||sh.salePlat,sh.salePrice,sh.profit,sh.pct+'%']);});}
-  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.map(r=>r.join(',')).join('\n'));a.download=fn;a.click();
+  const day=new Date().toISOString().slice(0,10);let rows,fn;
+  if(type==='sold'){
+    fn=`SoleVault_Sales_${day}.csv`;
+    rows=[['Item','Colorway','Style code','Brand','Size','Condition','Purchase date','Cost with tax','Sale date','Site','Sale price','Fees','Shipping','You kept','Profit','Return %']];
+    sld().forEach(sh=>{const p=saleProfit(sh),c=tcost(sh);rows.push([cleanName(sh),sh.colorway||'',sh.sku||'',sh.brand||'',sh.size,sh.cond||'',sh.pDate||'',c.toFixed(2),sh.saleDate||'',siteName(sh.salePlat),(+sh.salePrice||0).toFixed(2),saleFees(sh).toFixed(2),(+sh.ship||0).toFixed(2),(saleNet(sh)-(+sh.ship||0)).toFixed(2),p.toFixed(2),c?Math.round(p/c*100):'']);});
+  }else{
+    const list=type==='selected'?inv().filter(sh=>sel.has(String(sh.id))):inv();
+    fn=`SoleVault_${type==='selected'?'Selected':'Inventory'}_${day}.csv`;
+    rows=[['Item','Colorway','Style code','Brand','Size','Condition','Purchase date','Paid','Tax','Cost with tax','StockX','GOAT','Flight Club','eBay','Best after fees','Gain','Notes']];
+    list.forEach(sh=>{const bp=bplat(sh),g=gain(sh);rows.push([cleanName(sh),sh.colorway||'',sh.sku||'',sh.brand||'',sh.size,sh.cond||'',sh.pDate||'',(sh.retail||sh.paid||0).toFixed?(+(sh.retail||sh.paid||0)).toFixed(2):'',(+sh.tax||0).toFixed(2),tcost(sh).toFixed(2),aprice(sh,'stockx')||'',aprice(sh,'goat')||'',aprice(sh,'flightclub')||'',aprice(sh,'ebay')||'',bp?bp.net:'',g==null?'':g,sh.notes||'']);});
+  }
+  const blob=new Blob([rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+}
+function mirrorSync(){
+  const d=document.getElementById('fb-dot'),t=document.getElementById('fb-text'),d2=document.getElementById('tb-dot'),t2=document.getElementById('tb-text');
+  if(d&&d2)d2.style.background=d.style.background;if(t&&t2)t2.textContent=t.textContent;
 }
 
 function openScanModal(){openModal('scan-modal');scanQ=[];camSnaps=[];scanRes=[];renderSQ();renderSR();document.getElementById('scan-results').style.display='none';document.getElementById('scan-prog').style.display='none';}
@@ -1846,7 +1722,7 @@ function renderSR(){
     <div style="margin-top:10px;display:flex;justify-content:flex-end;"><button class="btn btn-primary btn-sm" onclick="addScanned(${i})">+ Add to Inventory</button></div></div>`;
   }).join('');
 }
-function getSD(i){const name=document.getElementById(`sr-name-${i}`)?.value.trim()||'Unknown';const retail=parseFloat(document.getElementById(`sr-retail-${i}`)?.value)||150;const tax=Math.round(retail*TAX*100)/100;return{name,retail,tax,size:parseFloat(document.getElementById(`sr-size-${i}`)?.value)||10,brand:document.getElementById(`sr-brand-${i}`)?.value.trim()||'Nike',sku:document.getElementById(`sr-sku-${i}`)?.value.trim()||'',cond:'DS',pDate:document.getElementById(`sr-date-${i}`)?.value||new Date().toISOString().slice(0,10),loc:'',notes:'',photo:''};}
+function getSD(i){const name=document.getElementById(`sr-name-${i}`)?.value.trim()||'Unnamed pair';const retail=parseFloat(document.getElementById(`sr-retail-${i}`)?.value)||0;const tax=Math.round(retail*taxRate()*100)/100;return{name,retail,tax,size:parseFloat(document.getElementById(`sr-size-${i}`)?.value)||'',brand:document.getElementById(`sr-brand-${i}`)?.value.trim()||'',sku:document.getElementById(`sr-sku-${i}`)?.value.trim()||'',cond:'DS',pDate:document.getElementById(`sr-date-${i}`)?.value||new Date().toISOString().slice(0,10),loc:'',notes:'',photo:''};}
 function addScanned(i){addShoe(getSD(i));const cards=document.querySelectorAll('.scan-result-card');if(cards[i]){cards[i].style.opacity='0.4';cards[i].style.pointerEvents='none';}nav('inventory');}
 function addAllScanned(){scanRes.forEach((r,i)=>{if(!r.error)addShoe(getSD(i));});closeScanModal();nav('inventory');}
 
@@ -1872,7 +1748,7 @@ function openEditModal(id){
 }
 function updateEditTax(){
   const r=parseFloat(document.getElementById('e-retail').value)||0;
-  const tax=Math.round(r*TAX*100)/100;
+  taxLabels();const tax=Math.round(r*taxRate()*100)/100;
   document.getElementById('e-tax-amt').textContent='$'+tax.toFixed(2);
   document.getElementById('e-total-cost').textContent='$'+(r+tax).toFixed(2);
   document.getElementById('edit-tax-preview').style.display=r>0?'block':'none';
@@ -1882,7 +1758,7 @@ function saveEditShoe(){
   const u=cu();if(!u)return;
   const sh=u.inventory.find(s=>s.id==id);if(!sh)return;
   const retail=parseFloat(document.getElementById('e-retail').value)||sh.retail||0;
-  const tax=Math.round(retail*TAX*100)/100;
+  const tax=(retail===(sh.retail||sh.paid||0)&&sh.tax!==undefined)?sh.tax:Math.round(retail*taxRate()*100)/100;
   sh.name=document.getElementById('e-name').value.trim()||sh.name;
   sh.brand=document.getElementById('e-brand').value;
   sh.sku=document.getElementById('e-sku').value.trim();
@@ -1896,7 +1772,7 @@ function saveEditShoe(){
   const gt=parseFloat(document.getElementById('e-goat').value);
   const fc=parseFloat(document.getElementById('e-fc').value);
   const eb=parseFloat(document.getElementById('e-ebay').value);
-  if(sx)sh.prices.stockx=sx;if(gt)sh.prices.goat=gt;if(fc)sh.prices.flightclub=fc;if(eb)sh.prices.ebay=eb;
+  sh.prices={stockx:sx>0?sx:0,goat:gt>0?gt:0,flightclub:fc>0?fc:0,ebay:eb>0?eb:0};
   ss();renderAll();closeModal('edit-modal');
 }
 

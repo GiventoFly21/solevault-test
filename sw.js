@@ -1,7 +1,7 @@
 // SoleVault offline helper.
 // Pages and files come from the network whenever there is signal, so an update shows up
 // right away; the saved copy is used only when offline. Data (Firebase) never goes through here.
-const CACHE = 'solevault-shell-v2';
+const CACHE = 'solevault-shell-v3';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 const CDN = /^(cdnjs\.cloudflare\.com|www\.gstatic\.com)$/;
 
