@@ -108,12 +108,18 @@ button{cursor:pointer;}
 @media (max-width:1023px) and (orientation:landscape) and (min-width:560px){
   .app{display:grid;grid-template-columns:calc(92px + var(--safe-l)) minmax(0,1fr);}
   .app.with-detail{grid-template-columns:calc(92px + var(--safe-l)) minmax(0,1fr) minmax(0,46%);}
-  .nav{position:sticky;top:0;height:100vh;flex-direction:column;justify-content:space-evenly;align-items:center;border-top:0;border-right:1px solid var(--border);padding:8px 4px 8px calc(4px + var(--safe-l));}
+  .nav{position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;flex-direction:column;justify-content:space-evenly;align-items:center;border-top:0;border-right:1px solid var(--border);padding:8px 4px 8px calc(4px + var(--safe-l));}
   .nav-item{flex:0 0 auto;width:80px;min-height:56px;}
   .nav-snap .snap-ic{margin-top:0;width:56px;height:56px;}
   .nav-settings{display:flex;}
   .main{padding:0 calc(16px + var(--safe-r)) 24px 16px;max-width:none;margin:0;}
   .with-detail .main{padding-right:12px;}
+}
+
+@media (max-width:1023px) and (orientation:landscape) and (min-width:560px) and (max-height:420px){
+  .nav{padding-top:4px;padding-bottom:4px;}
+  .nav-item{min-height:46px;}
+  .nav-snap .snap-ic{width:44px;height:44px;}
 }
 
 /* ── DETAIL PANEL ── */
@@ -277,11 +283,13 @@ select.form-input{appearance:auto;}
 .ins-grid{display:grid;gap:16px;}
 @media (min-width:900px){.ins-grid{grid-template-columns:1fr 1fr;}}
 .set-grid{display:grid;gap:16px;max-width:900px;}
+.set-grid>*,.home-grid>*,.ins-grid>*{min-width:0;}
 .fee-tbl{width:100%;border-collapse:collapse;}
 .fee-tbl th{font-size:14px;color:var(--gray6);text-align:left;font-weight:700;padding:6px 6px;}
 .fee-tbl td{padding:6px;}
 .fee-tbl td:first-child{font-weight:700;white-space:nowrap;}
 .fee-tbl input{min-height:42px;padding:8px;width:100%;min-width:64px;}
+@media (max-width:560px){.fee-tbl thead{display:none;}.fee-tbl,.fee-tbl tbody{display:block;}.fee-tbl tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding:10px 0;border-bottom:1px solid var(--border);}.fee-tbl tr:last-child{border-bottom:0;}.fee-tbl td{padding:0;}.fee-tbl td:first-child{grid-column:1/-1;font-size:16px;}.fee-tbl td[data-l]::before{content:attr(data-l);display:block;font-size:13px;font-weight:600;color:var(--gray6);margin-bottom:3px;}.fee-tbl input{min-width:0;}}
 .acct-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;}
 .prof{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--white);width:100%;text-align:left;margin-bottom:8px;}
 .prof.active{border-color:var(--accent-text);background:var(--accent-light);}
@@ -1111,7 +1119,7 @@ function showEnv(){
   if(v)v.textContent='· TEST build '+SV_BUILD;
   document.title='TEST · '+document.title;
 }
-const SV_BUILD='Dec 6 D';
+const SV_BUILD='Dec 6 E';
 function initApp(){
   showEnv();
   // Start with this browser's copy so the app shows something at once; the cloud copy wins once it loads.
@@ -1601,7 +1609,7 @@ function renderSettings(){
   const st=sset(),ex=200;
   const inp=(k,f,v)=>`<input class="form-input num" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(v)}" aria-label="${esc(st.sites[k].name+' '+f)}" onchange="setFee('${k}','${f}',this.value)">`;
   el.innerHTML=`<div class="card"><div class="sect-title" style="margin-top:0;">Selling fees</div><p class="hint" style="margin-bottom:10px;">Used for "you keep", gain and profit. StockX, GOAT and eBay start from their fees as checked on Dec 4, 2026; Flight Club's is the old app's number. Change any of them to match your seller level.</p>
-    <div style="overflow-x:auto;"><table class="fee-tbl"><thead><tr><th>Site</th><th>Fee %</th><th>Processing %</th><th>Fixed $</th><th>Cash-out %</th></tr></thead><tbody>${SITE_KEYS.filter(k=>k!=='local').map(k=>`<tr><td>${esc(st.sites[k].name)}</td><td>${inp(k,'fee',st.sites[k].fee)}</td><td>${inp(k,'proc',st.sites[k].proc)}</td><td>${inp(k,'fixed',st.sites[k].fixed)}</td><td>${inp(k,'cash',st.sites[k].cash)}</td></tr>`).join('')}</tbody></table></div>
+    <div style="overflow-x:auto;"><table class="fee-tbl"><thead><tr><th>Site</th><th>Fee %</th><th>Processing %</th><th>Fixed $</th><th>Cash-out %</th></tr></thead><tbody>${SITE_KEYS.filter(k=>k!=='local').map(k=>`<tr><td>${esc(st.sites[k].name)}</td><td data-l="Fee %">${inp(k,'fee',st.sites[k].fee)}</td><td data-l="Processing %">${inp(k,'proc',st.sites[k].proc)}</td><td data-l="Fixed $">${inp(k,'fixed',st.sites[k].fixed)}</td><td data-l="Cash-out %">${inp(k,'cash',st.sites[k].cash)}</td></tr>`).join('')}</tbody></table></div>
     <p class="hint" id="fee-example" style="margin-top:10px;">On a $${ex} sale you keep: ${SITE_KEYS.filter(k=>k!=='local').map(k=>esc(st.sites[k].name)+' '+money(siteNet(k,ex))).join(' · ')}</p>
     <div class="btn-row"><button class="btn btn-ghost btn-sm" onclick="resetFees()">Reset to starting fees</button></div></div>
   <div class="card"><div class="sect-title" style="margin-top:0;">Sales tax</div><div class="form-group" style="max-width:220px;"><label class="form-label" for="set-tax">Tax rate %</label><input class="form-input num" id="set-tax" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(st.tax)}" onchange="setTax(this.value)"></div><p class="hint" style="margin-top:8px;">Added to what you pay when you add a pair. Pairs you already have keep the tax saved with them.</p></div>
