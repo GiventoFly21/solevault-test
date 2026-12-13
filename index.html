@@ -347,6 +347,13 @@ select.form-input{appearance:auto;}
 #signin-msg{color:var(--gray6)!important;}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
 
+
+/* PHOTO FINDER */
+.pf-img-wrap{background:var(--gray1);border:1px solid var(--border);border-radius:var(--radius);min-height:200px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;overflow:hidden;}
+.pf-img-wrap img{max-width:100%;max-height:260px;object-fit:contain;}
+.pf-status{font-size:13px;color:var(--gray6);text-align:center;padding:20px;line-height:1.6;}
+.pf-meta{font-size:13px;color:var(--gray7);margin-bottom:10px;line-height:1.5;}
+.pf-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
 </style>
 </head>
 <body>
@@ -418,6 +425,7 @@ select.form-input{appearance:auto;}
       <label class="search"><span class="sr">Search</span><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input class="form-input" id="inv-q" type="search" placeholder="Search name, style code, size or color" oninput="invState.q=this.value;renderInv()" /></label>
       <button class="btn btn-ghost btn-sm" id="sel-toggle" onclick="toggleSelectMode()">Select</button>
       <button class="btn btn-ghost btn-sm" onclick="exportCSV('inventory')">Export CSV</button>
+      <button class="btn btn-scan btn-sm" onclick="pfStartBulk()">🔎 Find missing photos</button>
       <button class="btn btn-primary btn-sm" onclick="openAddModal()">Add by typing</button>
     </div>
     <div class="chips" id="inv-chips"></div>
@@ -570,12 +578,32 @@ select.form-input{appearance:auto;}
           <button class="btn btn-ghost" onclick="prevPhoto()">Preview</button>
         </div>
       </div>
+      <div style="margin-top:10px;"><button class="btn btn-scan" onclick="pfFromPhotoModal()">🔎 Find Photo automatically</button></div>
       <div id="photo-clear-row" style="display:none;margin-top:10px;">
         <button class="btn btn-danger" onclick="clearPhoto()">🗑 Remove Current Photo</button>
       </div>
       <input type="hidden" id="photo-id" />
     </div>
     <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('photo-modal')">Cancel</button><button class="btn btn-primary" onclick="savePhoto()">Save Photo</button></div>
+  </div>
+</div>
+
+<!-- PHOTO FINDER MODAL -->
+<div class="modal-overlay" id="pf-modal" style="display:none;">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-hdr"><div style="display:flex;align-items:center;gap:10px;"><div class="modal-title">🔎 Find Photo</div><div class="ai-badge"><div class="ai-dot"></div>AI + Web Search</div></div><button class="modal-close" onclick="pfClose()">✕</button></div>
+    <div class="modal-body">
+      <div id="pf-keybox" class="api-key-box">
+        <label class="form-label">Anthropic API Key (kept only for this browser session)</label>
+        <div style="display:flex;gap:8px;"><input class="form-input" id="pf-key" type="password" placeholder="sk-ant-…" style="flex:1;" /><button class="btn btn-ghost btn-sm" onclick="pfToggleKey(this)">Show</button></div>
+      </div>
+      <div id="pf-progress" style="font-size:12px;font-weight:700;color:var(--gray5);text-transform:uppercase;margin-bottom:6px;"></div>
+      <div id="pf-name" style="font-size:15px;font-weight:700;margin-bottom:2px;"></div>
+      <div id="pf-sub" class="pf-meta"></div>
+      <div class="pf-img-wrap" id="pf-imgwrap"><div class="pf-status" id="pf-status">Enter your key and press Search.</div></div>
+      <div class="pf-meta" id="pf-note"></div>
+      <div class="pf-actions" id="pf-actions"></div>
+    </div>
   </div>
 </div>
 
@@ -652,7 +680,7 @@ select.form-input{appearance:auto;}
         <div class="form-group"><label class="form-label">eBay ($)</label><input class="form-input" id="e-ebay" type="number" /></div>
       </div>
     </div>
-    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeModal('edit-modal')">Cancel</button><button class="btn btn-primary" onclick="saveEditShoe()">Save Changes</button></div>
+    <div class="modal-footer"><button class="btn btn-scan" style="margin-right:auto;" onclick="pfFromEditModal()">🔎 Find Photo</button><button class="btn btn-ghost" onclick="closeModal('edit-modal')">Cancel</button><button class="btn btn-primary" onclick="saveEditShoe()">Save Changes</button></div>
   </div>
 </div>
 
@@ -1931,6 +1959,130 @@ function importCSVText(text,fname){
   if(dropStarters)u.inventory=u.inventory.filter(sh=>!isStarter(sh));
   ss();renderDrawer();renderAll();nav('inventory');
   alert('Added '+toAdd.length+' pairs'+(dropStarters?' and removed '+starters.length+' starter pairs':'')+'. Pairs whose notes start with CHECK or Unconfirmed need a look at the box.');
+}
+
+// ── PHOTO FINDER ─────────────────────────────────────────────────────────────
+let pfSeq=0,pfQ=[],pfIdx=0,pfCur=null,pfTried=[],pfBulk=false,pfBusy=false,pfSkipped=0,pfAdded=0;
+function pfToggleKey(b){const i=document.getElementById('pf-key');if(i.type==='password'){i.type='text';b.textContent='Hide';}else{i.type='password';b.textContent='Show';}}
+function pfEsc(t){return String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function pfGetKey(){let k=document.getElementById('pf-key').value.trim();if(!k){try{k=sessionStorage.getItem('sv_pfkey')||'';}catch(e){}}return k;}
+function pfSaveKey(k){try{sessionStorage.setItem('sv_pfkey',k);}catch(e){}}
+function pfOpen(){
+  let k='';try{k=sessionStorage.getItem('sv_pfkey')||'';}catch(e){}
+  const inp=document.getElementById('pf-key');if(k&&!inp.value)inp.value=k;
+  document.getElementById('pf-keybox').style.display=(k||inp.value)?'none':'block';
+  openModal('pf-modal');
+}
+function pfClose(){pfQ=[];pfCur=null;closeModal('pf-modal');}
+function pfFromPhotoModal(){const id=document.getElementById('photo-id').value;closeModal('photo-modal');pfStartSingle(id);}
+function pfFromEditModal(){const id=document.getElementById('edit-id').value;closeModal('edit-modal');pfStartSingle(id);}
+function pfStartSingle(id){
+  const sh=inv().find(s=>s.id==id);if(!sh)return;
+  pfBulk=false;pfQ=[sh.id];pfIdx=0;pfSkipped=0;pfAdded=0;pfOpen();pfShowItem();
+}
+function pfStartBulk(){
+  const missing=inv().filter(s=>!s.photo);
+  if(!missing.length){alert('Every shoe in this profile already has a photo.');return;}
+  pfBulk=true;pfQ=missing.map(s=>s.id);pfIdx=0;pfSkipped=0;pfAdded=0;pfOpen();pfShowItem();
+}
+function pfShoe(){return inv().find(s=>s.id==pfQ[pfIdx]);}
+function pfShowItem(){
+  const sh=pfShoe();
+  if(!sh){pfFinish();return;}
+  pfTried=[];pfCur=null;pfSeq++;
+  document.getElementById('pf-progress').textContent=pfBulk?`Shoe ${pfIdx+1} of ${pfQ.length}`:'';
+  document.getElementById('pf-name').textContent=sh.name||'Unknown';
+  document.getElementById('pf-sub').textContent=`SKU: ${sh.sku||'— none —'}  ·  Size ${sh.size||'?'}${sh.colorway?'  ·  '+sh.colorway:''}`;
+  document.getElementById('pf-note').textContent='';
+  document.getElementById('pf-imgwrap').innerHTML='<div class="pf-status" id="pf-status">Ready to search.</div>';
+  pfActions(['search','skip']);
+  if(pfGetKey())pfSearch();
+}
+function pfActions(list){
+  const m={search:`<button class="btn btn-primary" onclick="pfSearch()">🔎 Search</button>`,
+    skip:`<button class="btn btn-ghost" onclick="pfSkip()">${pfBulk?'Skip':'Cancel'}</button>`,
+    approve:`<button class="btn btn-success" onclick="pfApprove()">✓ Approve</button>`,
+    another:`<button class="btn btn-ghost" onclick="pfSearch()">Try another</button>`,
+    stop:`<button class="btn btn-ghost" onclick="pfClose()">Stop</button>`,
+    google:`<a class="btn btn-ghost" target="_blank" href="${pfGoogleUrl()}" style="text-decoration:none;">Google Images ↗</a>`};
+  document.getElementById('pf-actions').innerHTML=list.map(k=>m[k]||'').join('')+(pfBulk&&list.indexOf('stop')<0?m.stop:'');
+}
+function pfGoogleUrl(){const sh=pfShoe();if(!sh)return '#';return 'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(`${sh.sku||''} ${sh.name||''} sneaker`);}
+function pfStatus(t){document.getElementById('pf-imgwrap').innerHTML=`<div class="pf-status">${t}</div>`;}
+function pfLoads(url){return new Promise(res=>{const im=new Image();let done=false;const f=ok=>{if(!done){done=true;res(ok?im:null);}};im.onload=()=>f(im.naturalWidth>80);im.onerror=()=>f(false);setTimeout(()=>f(false),9000);im.referrerPolicy='no-referrer';im.src=url;});}
+async function pfSearch(){
+  const sh=pfShoe();if(!sh)return;
+  const my=++pfSeq;
+  const key=pfGetKey();
+  if(!key){document.getElementById('pf-keybox').style.display='block';pfStatus('Enter your Anthropic API key above, then press Search.');pfActions(['search','skip']);return;}
+  pfSaveKey(key);document.getElementById('pf-keybox').style.display='none';
+  pfActions(['skip']);
+  pfStatus('Searching the web…');
+  try{
+    let found=null,attempts=0;
+    while(!found&&attempts<3){
+      attempts++;
+      const r=await pfAsk(sh,key);if(my!==pfSeq)return;
+      if(!r||!r.image_url){document.getElementById('pf-note').textContent=r&&r.note?r.note:'';break;}
+      if(pfTried.indexOf(r.image_url)>=0)continue;
+      pfTried.push(r.image_url);
+      pfStatus('Checking image…');
+      const im=await pfLoads(r.image_url);if(my!==pfSeq)return;
+      if(im){found=r;}
+    }
+    if(found){
+      pfCur=found.image_url;
+      document.getElementById('pf-imgwrap').innerHTML=`<img src="${pfEsc(found.image_url)}" referrerpolicy="no-referrer" alt="candidate" />`;
+      document.getElementById('pf-note').innerHTML=`<strong>${pfEsc(found.matched_name||'')}</strong>${found.sku_seen?' · SKU on source: '+pfEsc(found.sku_seen):''}${found.source?'<br>Source: '+pfEsc(found.source):''}<br>Confirm it is the right colorway before approving.`;
+      pfActions(['approve','another','skip']);
+    }else{
+      pfStatus('No usable image found automatically for this one.');
+      pfActions(['another','google','skip']);
+    }
+  }catch(e){
+    if(my!==pfSeq)return;
+    pfStatus('Error: '+pfEsc(e.message||e));
+    if(/Invalid API key/.test(e.message||'')){try{sessionStorage.removeItem('sv_pfkey');}catch(_){}document.getElementById('pf-keybox').style.display='block';}
+    pfActions(['search','google','skip']);
+  }
+}
+async function pfAsk(sh,key){
+  const avoid=pfTried.length?`\nThese image URLs were already tried and do NOT work or were wrong, do not return them: ${pfTried.join(' , ')}`:'';
+  const prompt=`Find a product photo of this exact sneaker.
+Name: ${sh.name||''}
+SKU / style code: ${sh.sku||'unknown'}
+Brand: ${sh.brand||''}
+Colorway: ${sh.colorway||'unknown'}
+Search the web by SKU first (exact style code), then by name + colorway. Find a DIRECT image file URL (ends in .jpg, .jpeg, .png or .webp, or is a known product-image CDN URL such as images.stockx.com, image.goat.com, static.nike.com, assets.adidas.com, cdn.shopify.com) of this exact shoe in the correct colorway, preferably a clean side-profile product shot on a plain background. Do not guess or construct URLs; only return a URL that you actually saw in search results or on a page.${avoid}
+Return ONLY JSON, no markdown: {"image_url":"https://… or null","matched_name":"product name on the source page","sku_seen":"style code shown on the source or null","source":"page domain","note":"short reason if null"}`;
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:1500,tools:[{type:'web_search_20250305',name:'web_search',max_uses:4}],messages:[{role:'user',content:prompt}]})});
+  if(!res.ok){const e=await res.json().catch(()=>({}));if(res.status===401)throw new Error('Invalid API key');if(res.status===429)throw new Error('Rate limited — wait a minute and try again');throw new Error(e.error?.message||`API error ${res.status}`);}
+  const d=await res.json();
+  const txt=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');
+  const m=txt.match(/\{[\s\S]*\}/);
+  if(!m)return null;
+  try{const j=JSON.parse(m[0]);if(j.image_url&&!/^https:\/\//i.test(j.image_url))j.image_url=null;return j;}catch(e){return null;}
+}
+function pfApprove(){
+  const sh=pfShoe();
+  if(sh&&pfCur){sh.photo=pfCur;ss();renderAll();pfAdded++;}
+  pfNext();
+}
+function pfSkip(){pfSkipped++;if(!pfBulk){pfClose();return;}pfNext();}
+function pfNext(){
+  if(!pfBulk){pfClose();return;}
+  pfIdx++;
+  if(pfIdx>=pfQ.length){pfFinish();return;}
+  pfShowItem();
+}
+function pfFinish(){
+  document.getElementById('pf-progress').textContent='Done';
+  document.getElementById('pf-name').textContent=`${pfAdded} photo${pfAdded===1?'':'s'} saved`;
+  document.getElementById('pf-sub').textContent=pfSkipped?`${pfSkipped} skipped`:'';
+  document.getElementById('pf-imgwrap').innerHTML='<div class="pf-status">All finished.</div>';
+  document.getElementById('pf-note').textContent='';
+  document.getElementById('pf-actions').innerHTML='<button class="btn btn-primary" onclick="pfClose()">Close</button>';
+  pfQ=[];
 }
 
 initApp();
